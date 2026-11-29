@@ -3,9 +3,11 @@
 use ito_rs::{
     catalog::{self, Rule},
     models::{
-        HomeComponent, HomeComponentValue, HomeLayout, LinkValue, Listing, MediaEntry,
+        CatalogCompleteness, CatalogScope, Chapter, ChapterCatalog, ContentKind, HomeComponent,
+        HomeComponentValue, HomeLayout, Link, LinkValue, Listing, MediaEntry,
         featured::{Featured, FeaturedItem, HomeFeatures},
         manga::{ContentRating, Manga, Status, Viewer},
+        novel::{self, Novel},
         shelf::{Shelf, ShelfItem, ShelfStyle, Tile},
     },
 };
@@ -250,6 +252,105 @@ fn malformed_public_models_fail_strict_validation() {
         verdict(catalog::validate_home(&invalid)),
         "violation:number.range"
     );
+}
+
+#[test]
+fn carried_catalog_errors_survive_tile_lowering_for_every_host_mask() {
+    let catalog = Some(ChapterCatalog {
+        scope: CatalogScope::Visible,
+        completeness: CatalogCompleteness::Complete,
+    });
+    for (chapters, expected) in [
+        (
+            Some(vec![
+                Chapter::new("same", ContentKind::Text),
+                Chapter::new("same", ContentKind::Text),
+            ]),
+            Rule::DuplicateKey,
+        ),
+        (
+            Some(vec![Chapter {
+                chapter: Some(f64::INFINITY),
+                ..Chapter::new("chapter", ContentKind::Text)
+            }]),
+            Rule::NumberRange,
+        ),
+        (None, Rule::CatalogWithoutChapters),
+    ] {
+        let mut manga = manga("m");
+        manga.chapters = chapters.clone();
+        manga.catalog = catalog;
+        let novel = Novel {
+            key: "n".into(),
+            title: "N".into(),
+            authors: None,
+            artist: None,
+            description: None,
+            tags: None,
+            cover: None,
+            url: None,
+            status: novel::Status::Unknown,
+            content_rating: novel::ContentRating::Safe,
+            nsfw: 0,
+            chapters,
+            catalog,
+        };
+        for value in [LinkValue::Manga(manga), LinkValue::Novel(novel)] {
+            let home = HomeLayout {
+                components: vec![HomeComponent {
+                    title: None,
+                    subtitle: None,
+                    value: HomeComponentValue::Tiles(vec![Tile::new("Open", value.clone())]),
+                }],
+            };
+            for bits in 0..=3 {
+                let lowered = home
+                    .clone()
+                    .downgraded(HomeFeatures::from_bits_retain(bits));
+                assert_eq!(
+                    catalog::validate_home(&lowered).unwrap_err().rule,
+                    expected,
+                    "host mask {bits}, destination {value:?}"
+                );
+            }
+            let legacy = HomeLayout {
+                components: vec![HomeComponent {
+                    title: None,
+                    subtitle: None,
+                    value: HomeComponentValue::Links(vec![Link {
+                        title: String::new(),
+                        value: Some(value),
+                    }]),
+                }],
+            };
+            assert_eq!(catalog::validate_home(&legacy).unwrap_err().rule, expected);
+        }
+    }
+}
+
+#[test]
+fn legacy_links_tolerate_absent_values_labels_and_non_web_urls() {
+    let home = HomeLayout {
+        components: vec![HomeComponent {
+            title: None,
+            subtitle: None,
+            value: HomeComponentValue::Links(vec![
+                Link {
+                    title: String::new(),
+                    value: None,
+                },
+                Link {
+                    title: "x".repeat(catalog::MAX_SHELF_TEXT_BYTES + 1),
+                    value: Some(LinkValue::Url("file:///legacy".into())),
+                },
+                Link {
+                    title: String::new(),
+                    value: Some(LinkValue::Url(String::new())),
+                },
+            ]),
+        }],
+    };
+    assert_eq!(verdict(catalog::validate_home(&home)), "ok");
 }
 
 #[test]

@@ -322,12 +322,18 @@ pub fn validate_home(home: &HomeLayout) -> Check {
             HomeComponentValue::Featured(featured) => validate_featured(featured)?,
             HomeComponentValue::Shelf(shelf) => validate_shelf(shelf)?,
             HomeComponentValue::Tiles(tiles) => validate_tiles(tiles)?,
+            HomeComponentValue::Links(links) => {
+                for link in links {
+                    if let Some(value) = &link.value {
+                        validate_link(value)?;
+                    }
+                }
+            }
             HomeComponentValue::AnimeScroller(..)
             | HomeComponentValue::AnimeList(..)
             | HomeComponentValue::AnimeEpisodeList(..)
             | HomeComponentValue::AnimeBigScroller(..)
-            | HomeComponentValue::Filters(_)
-            | HomeComponentValue::Links(_) => {}
+            | HomeComponentValue::Filters(_) => {}
         }
     }
     Ok(())
