@@ -59,6 +59,8 @@ pub const MAX_FEATURED_CHIPS: usize = 6;
 pub const MAX_SHELF_ITEMS: usize = 50;
 /// Tiles in one tiles component.
 pub const MAX_TILES: usize = 40;
+/// Recent updates on one shelf item.
+pub const MAX_SHELF_UPDATES: usize = 4;
 /// Largest update number.
 pub const MAX_SHELF_UPDATE_NUMBER: f64 = 1_000_000.0;
 /// Largest update title, in UTF-8 bytes.
@@ -118,6 +120,7 @@ rules! {
     CountFeatured => "count.featured",
     CountChips => "count.chips",
     CountShelfItems => "count.shelf_items",
+    CountShelfUpdates => "count.shelf_updates",
     CountTiles => "count.tiles",
     LengthText => "length.text",
     UrlScheme => "url.scheme",
@@ -446,7 +449,10 @@ fn validate_shelf(shelf: &Shelf) -> Check {
         {
             return fail(Rule::NumberRange);
         }
-        if let Some(update) = &item.update {
+        if item.updates.len() > MAX_SHELF_UPDATES {
+            return fail(Rule::CountShelfUpdates);
+        }
+        for update in &item.updates {
             if update
                 .number
                 .is_some_and(|n| !n.is_finite() || !(0.0..=MAX_SHELF_UPDATE_NUMBER).contains(&n))

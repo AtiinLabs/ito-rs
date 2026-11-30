@@ -6,7 +6,8 @@ use super::{
 };
 use crate::catalog::{
     MAX_ABS_DATE, MAX_ACCENT, MAX_BADGE_RANK, MAX_CHIP_RATING, MAX_SHELF_TEXT_BYTES,
-    MAX_SHELF_UPDATE_NUMBER, MAX_SHELF_UPDATE_TITLE_BYTES, MAX_URL_BYTES, is_web_url,
+    MAX_SHELF_UPDATE_NUMBER, MAX_SHELF_UPDATE_TITLE_BYTES, MAX_SHELF_UPDATES, MAX_URL_BYTES,
+    is_web_url,
 };
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_repr::Serialize_repr;
@@ -67,7 +68,8 @@ pub struct ShelfItem {
     pub entry: MediaEntry,
     pub rank: Option<i32>,
     pub rating: Option<f64>,
-    pub update: Option<ShelfUpdate>,
+    /// Recent chapters or episodes, newest first; at most `MAX_SHELF_UPDATES`.
+    pub updates: Vec<ShelfUpdate>,
     pub banner: Option<String>,
     pub caption: Option<String>,
 }
@@ -79,7 +81,7 @@ impl ShelfItem {
             entry,
             rank: None,
             rating: None,
-            update: None,
+            updates: Vec::new(),
             banner: None,
             caption: None,
         }
@@ -98,9 +100,14 @@ impl ShelfItem {
         self
     }
 
-    /// Sets update decoration, dropping invalid parts and an update left with no meaningful value.
+    /// Appends a recent chapter or episode, newest first. Invalid parts are dropped, an update left with
+    /// no number, title or date is dropped, and updates beyond `MAX_SHELF_UPDATES` are ignored.
     pub fn update(mut self, update: ShelfUpdate) -> Self {
-        self.update = update.sanitized();
+        if self.updates.len() < MAX_SHELF_UPDATES
+            && let Some(update) = update.sanitized()
+        {
+            self.updates.push(update);
+        }
         self
     }
 
@@ -121,22 +128,29 @@ impl ShelfItem {
     }
 }
 
-/// Chapter or episode metadata displayed alongside a shelf item.
+/// A recent chapter or episode displayed alongside a shelf item.
+///
+/// `locked` marks a unit the reader cannot open without unlocking it on the source, such as a paid or
+/// early-access chapter. Hosts show it as locked. Whether locked units appear at all is the plugin's
+/// choice, typically a source setting; a plugin that hides them simply leaves them out.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct ShelfUpdate {
     pub number: Option<f64>,
     pub title: Option<String>,
     pub date: Option<f64>,
+    pub locked: bool,
 }
 
 impl ShelfUpdate {
-    /// Creates an update with no fields; `ShelfItem::update` drops it unless a valid field remains.
+    /// Creates an update with no fields; `ShelfItem::update` drops it unless a valid number, title or
+    /// date remains.
     pub fn new() -> Self {
         Self {
             number: None,
             title: None,
             date: None,
+            locked: false,
         }
     }
 
@@ -162,6 +176,12 @@ impl ShelfUpdate {
         self
     }
 
+    /// Marks the unit as locked on the source.
+    pub fn locked(mut self, locked: bool) -> Self {
+        self.locked = locked;
+        self
+    }
+
     fn sanitized(self) -> Option<Self> {
         let number = self
             .number
@@ -176,6 +196,7 @@ impl ShelfUpdate {
             number,
             title,
             date,
+            locked: self.locked,
         })
     }
 }

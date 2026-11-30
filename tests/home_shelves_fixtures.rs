@@ -206,7 +206,19 @@ fn builders_discard_invalid_decoration_and_empty_updates() {
     assert!(item.rating.is_none());
     assert!(item.banner.is_none());
     assert!(item.caption.is_none());
-    assert!(item.update.is_none());
+    assert!(item.updates.is_empty());
+    let capped = (0..6).fold(ShelfItem::new(MediaEntry::Manga(manga("m"))), |item, n| {
+        item.update(
+            ito_rs::models::shelf::ShelfUpdate::new()
+                .number(f64::from(6 - n))
+                .locked(n == 0),
+        )
+    });
+    assert_eq!(capped.updates.len(), catalog::MAX_SHELF_UPDATES);
+    assert_eq!(capped.updates[0].number, Some(6.0));
+    assert!(capped.updates[0].locked);
+    assert!(!capped.updates[1].locked);
+    assert_eq!(capped.updates[3].number, Some(3.0));
     let tile = Tile::new("tile", LinkValue::Url("https://a.co".into()))
         .image("javascript:bad")
         .accent(0x1_000000);
@@ -240,7 +252,7 @@ fn malformed_public_models_fail_strict_validation() {
         "violation:length.text"
     );
     let mut bad_update = ShelfItem::new(MediaEntry::Manga(manga("m")));
-    bad_update.update = Some(ito_rs::models::shelf::ShelfUpdate::new());
+    bad_update.updates = vec![ito_rs::models::shelf::ShelfUpdate::new()];
     let invalid = HomeLayout {
         components: vec![HomeComponent {
             title: None,
