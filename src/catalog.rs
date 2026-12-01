@@ -15,16 +15,18 @@
 //! names. Duplicate `reading_order` values are valid: equal values mean the same reading
 //! position.
 //!
-//! Order of checks for a home layout: components in order. A featured component checks its item
-//! count, then its `auto_advance`, then each item in order (its entry, banner and logo lengths,
-//! banner and logo schemes, tagline, summary, badge label, badge rank, chip count, each chip's text
-//! and then number, accent), then duplicate `(kind, key)` pairs. The first violation wins.
+//! Order of checks for a home layout: components in order. Featured checks item count, advance,
+//! each item (entry, artwork lengths and schemes, text, badge, chips, accent), then duplicate
+//! identities. Shelves check item count, then each item (entry, banner length and scheme, caption,
+//! rank/rating, update number/title/date/presence), then duplicate identities. Tiles check count,
+//! then each title, image length and scheme, accent and destination. The first violation wins.
 
 use crate::models::{
     Chapter, HomeComponentValue, HomeLayout, LinkValue, MediaEntry, MediaPageResult,
     featured::{Featured, FeaturedChip, FeaturedItem},
     manga::Manga,
     novel::Novel,
+    shelf::{Shelf, Tile},
 };
 use std::{collections::HashMap, collections::HashSet, fmt};
 
@@ -53,6 +55,18 @@ pub const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_FEATURED_ITEMS: usize = 20;
 /// Chips on one featured item.
 pub const MAX_FEATURED_CHIPS: usize = 6;
+/// Shelves in one shelf component.
+pub const MAX_SHELF_ITEMS: usize = 50;
+/// Tiles in one tiles component.
+pub const MAX_TILES: usize = 40;
+/// Recent updates on one shelf item.
+pub const MAX_SHELF_UPDATES: usize = 4;
+/// Largest update number.
+pub const MAX_SHELF_UPDATE_NUMBER: f64 = 1_000_000.0;
+/// Largest update title, in UTF-8 bytes.
+pub const MAX_SHELF_UPDATE_TITLE_BYTES: usize = 256;
+/// Largest tile or caption, in UTF-8 bytes.
+pub const MAX_SHELF_TEXT_BYTES: usize = 64;
 pub const MAX_TAGLINE_BYTES: usize = 256;
 pub const MAX_SUMMARY_BYTES: usize = 2_048;
 pub const MAX_BADGE_LABEL_BYTES: usize = 64;
@@ -105,6 +119,9 @@ rules! {
     ResponseTooLarge => "response.too_large",
     CountFeatured => "count.featured",
     CountChips => "count.chips",
+    CountShelfItems => "count.shelf_items",
+    CountShelfUpdates => "count.shelf_updates",
+    CountTiles => "count.tiles",
     LengthText => "length.text",
     UrlScheme => "url.scheme",
     ColorRange => "color.range",
@@ -306,12 +323,20 @@ pub fn validate_home(home: &HomeLayout) -> Check {
                 entries.iter().try_for_each(validate_entry)?
             }
             HomeComponentValue::Featured(featured) => validate_featured(featured)?,
+            HomeComponentValue::Shelf(shelf) => validate_shelf(shelf)?,
+            HomeComponentValue::Tiles(tiles) => validate_tiles(tiles)?,
+            HomeComponentValue::Links(links) => {
+                for link in links {
+                    if let Some(value) = &link.value {
+                        validate_link(value)?;
+                    }
+                }
+            }
             HomeComponentValue::AnimeScroller(..)
             | HomeComponentValue::AnimeList(..)
             | HomeComponentValue::AnimeEpisodeList(..)
             | HomeComponentValue::AnimeBigScroller(..)
-            | HomeComponentValue::Filters(_)
-            | HomeComponentValue::Links(_) => {}
+            | HomeComponentValue::Filters(_) => {}
         }
     }
     Ok(())
@@ -398,6 +423,89 @@ fn validate_featured_chip(chip: &FeaturedChip) -> Check {
         Some(number) if !chip.kind.accepts_number(number) => fail(Rule::NumberRange),
         _ => Ok(()),
     }
+}
+
+/// Checks one shelf: count, each item in order, then duplicate `(kind, key)` identities.
+fn validate_shelf(shelf: &Shelf) -> Check {
+    if !(1..=MAX_SHELF_ITEMS).contains(&shelf.items.len()) {
+        return fail(Rule::CountShelfItems);
+    }
+    for item in &shelf.items {
+        validate_entry(&item.entry)?;
+        optional_within(item.banner.as_deref(), 1, MAX_URL_BYTES, Rule::LengthUrl)?;
+        optional_web_url(item.banner.as_deref())?;
+        optional_within(
+            item.caption.as_deref(),
+            1,
+            MAX_SHELF_TEXT_BYTES,
+            Rule::LengthText,
+        )?;
+        if item
+            .rank
+            .is_some_and(|rank| !(1..=MAX_BADGE_RANK).contains(&rank))
+            || item.rating.is_some_and(|rating| {
+                !rating.is_finite() || !(0.0..=MAX_CHIP_RATING).contains(&rating)
+            })
+        {
+            return fail(Rule::NumberRange);
+        }
+        if item.updates.len() > MAX_SHELF_UPDATES {
+            return fail(Rule::CountShelfUpdates);
+        }
+        for update in &item.updates {
+            if update
+                .number
+                .is_some_and(|n| !n.is_finite() || !(0.0..=MAX_SHELF_UPDATE_NUMBER).contains(&n))
+            {
+                return fail(Rule::NumberRange);
+            }
+            optional_within(
+                update.title.as_deref(),
+                1,
+                MAX_SHELF_UPDATE_TITLE_BYTES,
+                Rule::LengthText,
+            )?;
+            if update
+                .date
+                .is_some_and(|d| !d.is_finite() || d.abs() > MAX_ABS_DATE)
+            {
+                return fail(Rule::NumberDate);
+            }
+            if update.number.is_none() && update.title.is_none() && update.date.is_none() {
+                return fail(Rule::NumberRange);
+            }
+        }
+    }
+    let mut keys = HashSet::new();
+    for item in &shelf.items {
+        if !keys.insert((item.entry.kind(), item.entry.key())) {
+            return fail(Rule::DuplicateKey);
+        }
+    }
+    Ok(())
+}
+
+/// Checks tile count, then each title, image length and scheme, accent and destination.
+fn validate_tiles(tiles: &[Tile]) -> Check {
+    if !(1..=MAX_TILES).contains(&tiles.len()) {
+        return fail(Rule::CountTiles);
+    }
+    for tile in tiles {
+        bytes_within(&tile.title, 1, MAX_SHELF_TEXT_BYTES, Rule::LengthText)?;
+        optional_within(tile.image.as_deref(), 1, MAX_URL_BYTES, Rule::LengthUrl)?;
+        optional_web_url(tile.image.as_deref())?;
+        if tile.accent.is_some_and(|accent| accent > MAX_ACCENT) {
+            return fail(Rule::ColorRange);
+        }
+        match &tile.value {
+            LinkValue::Url(url) => {
+                bytes_within(url, 1, MAX_URL_BYTES, Rule::LengthUrl)?;
+                optional_web_url(Some(url))?;
+            }
+            value => validate_link(value)?,
+        }
+    }
+    Ok(())
 }
 
 fn optional_web_url(value: Option<&str>) -> Check {

@@ -16,23 +16,33 @@ use ito_rs::{
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use std::{collections::HashMap, fmt::Debug};
+use std::{
+    collections::{HashMap, HashSet},
+    fmt::Debug,
+};
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../fixtures/catalog-v3.json"))
         .expect("valid shared fixture JSON")
 }
 
-/// The home rule codes, which `fixtures/home-v2.json` pins; the catalog fixture lists the rest.
+/// Home fixtures pin the rule codes added beyond the base catalog contract.
 fn home_codes() -> Vec<String> {
-    let home: Value = serde_json::from_str(include_str!("../fixtures/home-v2.json"))
-        .expect("valid home fixture JSON");
-    home["codes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|code| code.as_str().unwrap().to_owned())
-        .collect()
+    let mut codes = Vec::new();
+    for source in [
+        include_str!("../fixtures/home-v2.json"),
+        include_str!("../fixtures/home-shelves-v1.json"),
+    ] {
+        let home: Value = serde_json::from_str(source).expect("valid home fixture JSON");
+        codes.extend(
+            home["codes"]
+                .as_array()
+                .expect("home rule codes")
+                .iter()
+                .map(|code| code.as_str().expect("rule code").to_owned()),
+        );
+    }
+    codes
 }
 
 fn wire_bytes(entry: &Value) -> Vec<u8> {
@@ -614,22 +624,24 @@ fn every_violation_stops_the_export_with_its_fixed_code() {
 #[test]
 fn the_fixture_lists_every_code_and_pins_each_one_but_the_response_bound() {
     let fixture = fixture();
-    let mut listed: Vec<&str> = fixture["codes"]
+    let listed: Vec<&str> = fixture["codes"]
         .as_array()
         .unwrap()
         .iter()
         .map(|c| c.as_str().unwrap())
         .collect();
     let home = home_codes();
-    let mut known: Vec<&str> = Rule::ALL
+    let all_listed: HashSet<&str> = listed
+        .iter()
+        .copied()
+        .chain(home.iter().map(String::as_str))
+        .collect();
+    let known: HashSet<&str> = Rule::ALL
         .iter()
         .map(|rule| rule.code())
-        .filter(|code| !home.iter().any(|home_code| home_code == code))
+        .chain(["enum.unknown"])
         .collect();
-    known.push("enum.unknown");
-    listed.sort_unstable();
-    known.sort_unstable();
-    assert_eq!(listed, known);
+    assert_eq!(all_listed, known);
 
     let pinned: Vec<&str> = fixture["wire"]
         .as_array()

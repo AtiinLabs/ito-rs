@@ -89,12 +89,15 @@ Hosts built before this feature call `get_home`, and they receive the lowered la
   kept.
 - Its title and subtitle stay. Its banner, logo, tagline, summary, badges, chips, accent, action
   and listing are dropped.
-- A featured component with no items is dropped. Other components are unchanged.
+- A featured component with no items is dropped. Other new component types follow their own
+  feature-negotiation rules; see [`HOME-SHELVES.md`](HOME-SHELVES.md).
 - The lowered layout is what the export checks. A decoration that is dropped never fails a legacy
   host, even if it would fail a featured host.
 
-A host that calls `get_home_v2` with `HomeFeatures::FEATURED` receives the layout unchanged.
-Unknown feature bits are ignored.
+A host that calls `get_home_v2` with `HomeFeatures::FEATURED` receives featured components
+unchanged. Shelf and tile components are negotiated independently with `HomeFeatures::SHELVES`;
+hosts can set either bit or both. Unknown feature bits are ignored. See
+[`HOME-SHELVES.md`](HOME-SHELVES.md) for shelf validation and lowering.
 
 ## Hosts and the optional method
 

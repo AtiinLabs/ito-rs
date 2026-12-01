@@ -5,6 +5,7 @@ pub mod anime;
 pub mod featured;
 pub mod manga;
 pub mod novel;
+pub mod shelf;
 
 /// What a catalog entry is. One source may serve several kinds; it declares them with
 /// `SourceProvider::KINDS`.
@@ -378,6 +379,10 @@ pub enum HomeComponentValue {
     /// A hero carousel with artwork, badges and chips. Hosts without
     /// `HomeFeatures::FEATURED` receive it lowered to the matching BigScroller.
     Featured(featured::Featured),
+    /// A ranked or artwork-led shelf, lowered when the host lacks `HomeFeatures::SHELVES`.
+    Shelf(shelf::Shelf),
+    /// A group of tappable tiles, lowered to links without their decoration on older hosts.
+    Tiles(Vec<shelf::Tile>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -579,6 +584,14 @@ mod tests {
             ))),
             17
         );
+        assert_eq!(
+            index(HomeComponentValue::Shelf(shelf::Shelf::new(
+                shelf::ShelfStyle::Posters,
+                Vec::new(),
+            ))),
+            18
+        );
+        assert_eq!(index(HomeComponentValue::Tiles(Vec::new())), 19);
     }
 
     // Hosts decode settings by postcard variant index, so existing variants must keep

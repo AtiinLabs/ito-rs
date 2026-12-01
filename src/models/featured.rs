@@ -311,6 +311,8 @@ impl HomeFeatures {
     pub const NONE: Self = Self(0);
     /// The host shows [`Featured`] components.
     pub const FEATURED: Self = Self(1 << 0);
+    /// The host shows [`super::shelf::Shelf`] and tile components.
+    pub const SHELVES: Self = Self(1 << 1);
 
     pub const fn from_bits_retain(bits: u32) -> Self {
         Self(bits)
@@ -328,7 +330,8 @@ impl HomeLayout {
     /// subtitle stay, and its banner, logo, tagline, summary, badges, chips and listing are dropped.
     /// A featured component without items is dropped. Other components are unchanged.
     pub fn downgraded(self, host: HomeFeatures) -> Self {
-        let components = self
+        let home = self.downgraded_shelves(host);
+        let components = home
             .components
             .into_iter()
             .filter_map(|component| {
