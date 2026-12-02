@@ -9,6 +9,9 @@ pub const MAX_REQUEST_BYTES: usize = 4 * 1024 * 1024;
 pub const MAX_SOURCE_BYTES: usize = 512 * 1024;
 /// Maximum result text requested from the v1 host protocol.
 pub const MAX_OUTPUT_BYTES: u32 = 65_536;
+/// Longest wall-clock deadline a v1 request may ask for. Hosts also bound the work with fuel, so
+/// this only caps how long a slow device may take on legitimate work.
+pub const MAX_TIMEOUT_MS: u32 = 10_000;
 /// Maximum encoded response accepted from the v1 host protocol.
 pub const MAX_RESPONSE_BYTES: usize = 512 * 1024;
 
@@ -109,7 +112,7 @@ impl ScriptRequestV1 {
     ) -> Result<Self, ScriptError> {
         if source.len() > MAX_SOURCE_BYTES
             || timeout_ms == 0
-            || timeout_ms > 2_000
+            || timeout_ms > MAX_TIMEOUT_MS
             || max_output_bytes == 0
             || max_output_bytes > MAX_OUTPUT_BYTES
         {
@@ -170,7 +173,7 @@ pub fn encode_request(request: &ScriptRequestV1) -> Result<Vec<u8>, ScriptError>
     if request.v != 1
         || request.source.len() > MAX_SOURCE_BYTES
         || request.timeout_ms == 0
-        || request.timeout_ms > 2_000
+        || request.timeout_ms > MAX_TIMEOUT_MS
         || request.max_output_bytes == 0
         || request.max_output_bytes > MAX_OUTPUT_BYTES
     {
