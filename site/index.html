@@ -19,7 +19,10 @@
           <img src="assets/ito.svg" alt="" width="94" height="27">
           <span>Plugin Docs</span>
         </a>
-        <nav aria-label="Project links">
+        <nav aria-label="Main navigation">
+          <a href="./" aria-current="page">Quickstart</a>
+          <a href="test-and-debug.html">Test and debug</a>
+          <a href="source-home.html">Source home</a>
           <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
           <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
         </nav>
@@ -42,7 +45,7 @@
           <p class="eyebrow">Quickstart <span> / </span> Rust · WebAssembly</p>
           <h1>Build your first plugin</h1>
           <p class="lede">Create a manga source with <code>ito-pkg</code>, install it in Ito, and read your first chapter. The sample has one title and one bundled page; no account or source server is needed.</p>
-          <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.5.0 or newer</a> available on an iPhone, iPad, or iOS Simulator.</p>
+          <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.5.0 or newer</a> on a device, or <a href="test-and-debug.html#simulator">run Ito in Simulator</a>.</p>
         </div>
         <section id="install-tools" aria-labelledby="install-title">
           <h2 id="install-title"><span>01</span> Install the tools</h2>
@@ -90,14 +93,16 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
             <li>Open chapter <strong>A light on the ridge</strong>. The reader should show an illustrated page titled <strong>Night Signal</strong>.</li>
           </ol>
           <p>Before adapting the sample, also open <strong>Sample library</strong> and search for <strong>signal</strong>. Both should find the same title.</p>
+          <p>For rebuilds, local repository installs, and logs, see <a href="test-and-debug.html">Test and debug</a>.</p>
         </section>
         <section id="next" aria-labelledby="next-title">
           <h2 id="next-title">Where to go next</h2>
           <ul>
             <li><strong>Bring your own content.</strong> Replace the fixture with your catalog and keep title and chapter keys stable across refreshes. Change both the manifest ID and the plugin’s ID constant when you create a new source.</li>
+            <li><strong>Design the source home.</strong> See <a href="source-home.html">what each home layout looks like</a> and the Rust builders that produce it.</li>
             <li><strong>Try another media kind.</strong> Scaffold with <code>--type anime</code> or <code>--type novel</code> and follow the corresponding <a href="https://github.com/AtiinLabs/ito-rs/blob/master/src/provider.rs">provider trait</a>.</li>
             <li><strong>Check compatibility.</strong> ABI 3 is not the only requirement; features such as <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/BATCH-FETCH.md">batch fetch</a> can require a newer app. Set <code>min_app_version</code> to the oldest version that supports your plugin’s features, and test there.</li>
-            <li><strong>Share a plugin.</strong> Use the <a href="https://github.com/AtiinLabs/ito-pkg#5-create-a-local-repository">packer’s repository commands</a> to test distribution, or follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>.</li>
+            <li><strong>Share a plugin.</strong> Follow the <a href="test-and-debug.html#publish">publishing checklist</a> to prepare a versioned update.</li>
           </ul>
         </section>
       </main>

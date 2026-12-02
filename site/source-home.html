@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="See how Ito renders Featured, shelf, row, and tile components and choose a layout for your plugin.">
+    <title>Source home layouts · Ito Plugin Docs</title>
+    <link rel="icon" href="assets/knot.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/brand.css">
+    <link rel="stylesheet" href="assets/docs.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="identity" href="./" aria-label="Ito Plugin Docs home">
+          <img src="assets/ito.svg" alt="" width="94" height="27">
+          <span>Plugin Docs</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="./">Quickstart</a>
+          <a href="test-and-debug.html">Test and debug</a>
+          <a href="source-home.html" aria-current="page">Source home</a>
+          <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
+          <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <div class="frame docs-layout">
+      <nav class="contents" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#spotlight">Spotlight</a></li>
+          <li><a href="#shelves">Shelves</a></li>
+          <li><a href="#rows-and-tiles">Rows and tiles</a></li>
+          <li><a href="#compose">Put it together</a></li>
+        </ol>
+      </nav>
+      <main id="content">
+        <div class="intro">
+          <p class="eyebrow">Layout gallery <span> / </span> Ito 1.7.0 · SDK 0.11</p>
+          <h1>Source home layouts</h1>
+          <p class="lede">Choose a component for what your source has: an editorial spotlight, ranked titles, recent chapters, or shortcuts into the catalog. Each illustration shows how Ito 1.7.0 presents that component.</p>
+          <p>These are diagrams, not screenshots. See the <a href="https://github.com/AtiinLabs/Ito/pull/224">redesign PR</a> for complete phone and iPad layouts.</p>
+        </div>
+        <section id="spotlight" aria-labelledby="spotlight-title">
+          <h2 id="spotlight-title">Spotlight</h2>
+          <p>The first nonempty <code>Featured</code> becomes the hero. Without one, the first nonempty <code>BigScroller</code> variant takes its place. Later <code>Featured</code> sections become wide cards; later big scrollers become poster shelves.</p>
+          <div class="gallery-grid">
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/spotlight-banner.svg" alt="An uncropped landscape banner with the title, metadata, and page indicators below it.">
+              <div class="layout-copy">
+                <h3>Banner spotlight</h3>
+                <p>Supply the source’s own banner. Ito shows the full image at its own proportions, with text and actions below rather than over the art.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="banner">HomeComponentValue::Featured(Featured::new(vec![
+    FeaturedItem::new(entry).banner(banner_url),
+]))</code></pre></details>
+              </div>
+            </article>
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/spotlight-cover.svg" alt="A complete portrait cover centered over a colored glow, with centered details below.">
+              <div class="layout-copy">
+                <h3>Cover spotlight</h3>
+                <p>Leave the banner unset to show the whole cover over a glow based on the artwork.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="cover">HomeComponentValue::Featured(Featured::new(vec![
+    FeaturedItem::new(entry),
+]))</code></pre></details>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section id="shelves" aria-labelledby="shelves-title">
+          <h2 id="shelves-title">Shelves</h2>
+          <p>Use <code>Shelf::new</code> with the items in display order. Add a <code>.listing(listing)</code> target to offer <strong>See All</strong>, and handle that listing’s ID in your listing callback.</p>
+          <div class="gallery-grid">
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/posters.svg" alt="Three portrait covers in a horizontal strip, with titles and captions underneath.">
+              <div class="layout-copy">
+                <h3>Posters</h3>
+                <p>A horizontal strip of 2:3 covers with titles. Use it for recommendations or selections that don’t need ranking.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="posters">HomeComponentValue::Shelf(Shelf::new(
+    ShelfStyle::Posters,
+    vec![ShelfItem::new(entry).caption("Editor's pick")],
+))</code></pre></details>
+              </div>
+            </article>
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/ranked.svg" alt="A horizontal row of portrait covers, each with a Rank badge over its upper-left corner.">
+              <div class="layout-copy">
+                <h3>Ranked</h3>
+                <p>Use for ordered charts such as Trending. Each poster has a rank badge in its upper-left corner. Pass a rank when your source provides one; otherwise Ito numbers the items in display order.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="ranked">HomeComponentValue::Shelf(Shelf::new(
+    ShelfStyle::Ranked,
+    vec![ShelfItem::new(entry).rank(1)],
+))</code></pre></details>
+              </div>
+            </article>
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/updates.svg" alt="An update card with a cover and title above four chapters. Chapters 18 and 17 are locked. Chapter 15 is faded but visible.">
+              <div class="layout-copy">
+                <h3>Updates</h3>
+                <p>One card per title, with up to <strong>four</strong> chapters or episodes, newest first. Ito marks locked entries and fades the fourth row at standard text sizes. The card opens the title, not an individual chapter.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="updates">HomeComponentValue::Shelf(Shelf::new(
+    ShelfStyle::Updates,
+    vec![ShelfItem::new(entry)
+        .update(ShelfUpdate::new().number(18.0).locked(true))
+        .update(ShelfUpdate::new().number(17.0).locked(true))
+        .update(ShelfUpdate::new().number(16.0))
+        .update(ShelfUpdate::new().number(15.0))],
+))</code></pre></details>
+              </div>
+            </article>
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/wide.svg" alt="A horizontal shelf of landscape cards with titles below and the next card partially visible.">
+              <div class="layout-copy">
+                <h3>Wide cards</h3>
+                <p>Landscape cards for a seasonal or editorial selection. Give items banners if available; otherwise Ito fits the existing cover inside the wide frame.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="wide">HomeComponentValue::Shelf(Shelf::new(
+    ShelfStyle::Wide,
+    vec![ShelfItem::new(entry).banner(banner_url)],
+))</code></pre></details>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section id="rows-and-tiles" aria-labelledby="rows-and-tiles-title">
+          <h2 id="rows-and-tiles-title">Rows and tiles</h2>
+          <div class="gallery-grid">
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/rows.svg" alt="Three titles stacked in a column, with a small cover on the left of each title.">
+              <div class="layout-copy">
+                <h3>Rows</h3>
+                <p>A compact list with a thumbnail per title. Ito 1.7.0 lays legacy list components out in sideways-scrolling columns of three. Use <code>ShelfStyle::Ranked</code> for a ranked shelf.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="rows">HomeComponentValue::MangaList(
+    false, None, manga_entries, Some(listing),
+)</code></pre></details>
+              </div>
+            </article>
+            <article class="layout-card">
+              <img class="layout-preview" src="assets/home/tiles.svg" alt="A grid of colored shortcuts labeled Romance, Fantasy, Action, Isekai, and All time.">
+              <div class="layout-copy">
+                <h3>Tiles</h3>
+                <p>Shortcuts to listings, titles, or web URLs. Every <code>Tile</code> needs a destination. Legacy <code>Links</code> use the same tile layout; legacy <code>Filters</code> only show when the source can apply them.</p>
+                <details class="layout-code"><summary>Rust example</summary><pre><code data-home-example="tiles">HomeComponentValue::Tiles(vec![
+    Tile::new("Fantasy", LinkValue::Listing(listing))
+        .accent(0x7a9be0),
+])</code></pre></details>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section id="compose" aria-labelledby="compose-title">
+          <h2 id="compose-title">Put it together</h2>
+          <ul>
+            <li>Return the component values in <code>HomeLayout.components</code> from <code>get_home</code>. Wrap each one in a <code>HomeComponent</code> with an optional title and subtitle. The examples assume you already have the media entries, listing, or banner URL from your source.</li>
+            <li>Leave out sections you can’t populate. Ito owns loading and empty states. <strong>Continue Reading</strong> comes from the reader’s progress; <strong>Up Next</strong> on wide layouts shows other titles in the spotlight.</li>
+            <li>A plain <code>Scroller</code> or its kind-specific equivalent is a poster shelf. Legacy chapter or episode lists show a single update per title; use <code>ShelfStyle::Updates</code> for multiple updates and lock metadata.</li>
+            <li>Older ABI 3 hosts get fallbacks. Featured becomes a big scroller and loses its action and See All target. Ranked shelves become lists, other shelves become scrollers, and tiles become links. Those shelf and tile fallbacks keep listings and link destinations, but drop shelf and tile decoration.</li>
+            <li>Test on the oldest Ito release you support as well as a release with the rich layouts.</li>
+          </ul>
+          <p>For exact limits, imports, and compatibility behavior, see the SDK’s <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/HOME-FEATURED.md">Featured guide</a> and <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/HOME-SHELVES.md">Shelf and tile guide</a>.</p>
+        </section>
+      </main>
+    </div>
+    <footer class="frame site-footer">
+      <span>Ito / AtiinLabs</span>
+      <a href="https://github.com/AtiinLabs/ito-rs/blob/master/site/source-home.html">Edit this guide on GitHub</a>
+    </footer>
+  </body>
+</html>

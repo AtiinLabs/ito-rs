@@ -1,0 +1,15 @@
+<!-- Illustration adapted from https://github.com/AtiinLabs/Ito/blob/96e832c/docs/design/source-home/styles-dark.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 235 180" font-family="system-ui,sans-serif">
+  <g transform="translate(10 22)" font-size="12" font-weight="600" style="fill: #f2f2f7">
+    <rect width="102" height="44" rx="10" style="fill: #e07a9b" fill-opacity="0.22" />
+    <text x="10" y="27">Romance</text>
+    <rect x="112" width="102" height="44" rx="10" style="fill: #7a9be0" fill-opacity="0.22" />
+    <text x="122" y="27">Fantasy</text>
+    <rect y="54" width="102" height="44" rx="10" style="fill: #5fb89a" fill-opacity="0.22" />
+    <text x="10" y="81">Action</text>
+    <rect x="112" y="54" width="102" height="44" rx="10" style="fill: #9b7ae0" fill-opacity="0.22" />
+    <text x="122" y="81">Isekai</text>
+    <rect y="108" width="102" height="44" rx="10" style="fill: #e0b07a" fill-opacity="0.22" />
+    <text x="10" y="135">All time</text>
+  </g>
+</svg>
