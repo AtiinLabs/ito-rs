@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Build, package, and test source plugins for Ito with Rust and ito-pkg.">
+    <title>Build your first plugin · Ito Plugin Docs</title>
+    <link rel="icon" href="assets/knot.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/brand.css">
+    <link rel="stylesheet" href="assets/docs.css">
+    <script src="assets/copy.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="identity" href="./" aria-label="Ito Plugin Docs home">
+          <img src="assets/ito.svg" alt="" width="94" height="27">
+          <span>Plugin Docs</span>
+        </a>
+        <nav aria-label="Project links">
+          <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
+          <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <div class="frame docs-layout">
+      <nav class="contents" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#install-tools">Install the tools</a></li>
+          <li><a href="#scaffold">Scaffold a plugin</a></li>
+          <li><a href="#add-sample">Add a working chapter</a></li>
+          <li><a href="#pack">Pack and verify</a></li>
+          <li><a href="#open">Open it in Ito</a></li>
+          <li><a href="#next">Where to go next</a></li>
+        </ol>
+      </nav>
+      <main id="content">
+        <div class="intro">
+          <p class="eyebrow">Quickstart <span> / </span> Rust · WebAssembly</p>
+          <h1>Build your first plugin</h1>
+          <p class="lede">Create a manga source with <code>ito-pkg</code>, install it in Ito, and read your first chapter. The sample has one title and one bundled page; no account or source server is needed.</p>
+          <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.5.0 or newer</a> available on an iPhone, iPad, or iOS Simulator.</p>
+        </div>
+        <section id="install-tools" aria-labelledby="install-title">
+          <h2 id="install-title"><span>01</span> Install the tools</h2>
+          <p>Ito loads WebAssembly plugins. Add the Wasm target and install the packer used for this guide.</p>
+          <div class="command"><pre><code>rustup target add wasm32-unknown-unknown
+cargo install --locked --git https://github.com/AtiinLabs/ito-pkg \
+  --rev e7a607a3f994fb9fa4007ece62a9606ac830fc99</code></pre></div>
+        </section>
+        <section id="scaffold" aria-labelledby="scaffold-title">
+          <h2 id="scaffold-title"><span>02</span> Scaffold a plugin</h2>
+          <p>Run this from a directory where <code>first-plugin</code> does not exist yet.</p>
+          <div class="command"><pre><code>ito-pkg new first-plugin --type manga
+cd first-plugin</code></pre></div>
+          <dl class="file-list">
+            <div><dt><code>src/lib.rs</code></dt><dd>Implements the provider methods Ito calls.</dd></div>
+            <div><dt><code>manifest.json</code></dt><dd>Names the plugin and declares the minimum Ito version.</dd></div>
+            <div><dt><code>Cargo.toml</code> + <code>Cargo.lock</code></dt><dd>Pin the SDK and dependencies. Keep both in version control.</dd></div>
+          </dl>
+        </section>
+        <section id="add-sample" aria-labelledby="sample-title">
+          <h2 id="sample-title"><span>03</span> Add a working chapter</h2>
+          <p>The scaffold builds, but lists no titles. Copy the <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/first-plugin">working example</a> into your new project. Leave the scaffold’s Cargo files in place.</p>
+          <div class="command"><pre><code>example=https://raw.githubusercontent.com/AtiinLabs/ito-rs/master/examples/first-plugin
+curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp; \
+  curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp; \
+  curl -fsSL "$example/page.png" -o page.png</code></pre></div>
+          <p>Read <code>src/lib.rs</code> in the same order Ito uses it:</p>
+          <ol>
+            <li><code>get_home</code>, <code>get_manga_list</code>, and <code>get_search_manga_list</code> show <em>Night Signal</em>.</li>
+            <li><code>get_manga_update</code> returns the title details and its one chapter when requested.</li>
+            <li><code>get_page_list</code> returns the page location. This sample serves its bundled PNG with <code>handle_image</code>; a normal source can return HTTPS image URLs instead.</li>
+          </ol>
+        </section>
+        <section id="pack" aria-labelledby="pack-title">
+          <h2 id="pack-title"><span>04</span> Pack and verify</h2>
+          <div class="command"><pre><code>ito-pkg pack --expect-abi 3
+ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
+          <p><code>pack</code> builds the Wasm module and bundles it with the manifest in <code>first-plugin.ito</code>. <code>verify</code> checks the archive, not what the plugin does in Ito.</p>
+        </section>
+        <section id="open" aria-labelledby="open-title">
+          <h2 id="open-title"><span>05</span> Open it in Ito</h2>
+          <ol>
+            <li>Open <code>first-plugin.ito</code> with Ito, or drop it onto the <strong>Browse</strong> tab.</li>
+            <li>In <strong>Browse</strong>, open <strong>First Plugin</strong>, then <strong>Night Signal</strong>.</li>
+            <li>Open chapter <strong>A light on the ridge</strong>. The reader should show an illustrated page titled <strong>Night Signal</strong>.</li>
+          </ol>
+          <p>Before adapting the sample, also open <strong>Sample library</strong> and search for <strong>signal</strong>. Both should find the same title.</p>
+        </section>
+        <section id="next" aria-labelledby="next-title">
+          <h2 id="next-title">Where to go next</h2>
+          <ul>
+            <li><strong>Bring your own content.</strong> Replace the fixture with your catalog and keep title and chapter keys stable across refreshes. Change both the manifest ID and the plugin’s ID constant when you create a new source.</li>
+            <li><strong>Try another media kind.</strong> Scaffold with <code>--type anime</code> or <code>--type novel</code> and follow the corresponding <a href="https://github.com/AtiinLabs/ito-rs/blob/master/src/provider.rs">provider trait</a>.</li>
+            <li><strong>Check compatibility.</strong> ABI 3 is not the only requirement; features such as <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/BATCH-FETCH.md">batch fetch</a> can require a newer app. Set <code>min_app_version</code> to the oldest version that supports your plugin’s features, and test there.</li>
+            <li><strong>Share a plugin.</strong> Use the <a href="https://github.com/AtiinLabs/ito-pkg#5-create-a-local-repository">packer’s repository commands</a> to test distribution, or follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+    <footer class="frame site-footer">
+      <span>Ito / AtiinLabs</span>
+      <a href="https://github.com/AtiinLabs/ito-rs/tree/master/site">Edit these docs on GitHub</a>
+    </footer>
+    <p class="sr-only" id="copy-status" role="status"></p>
+  </body>
+</html>

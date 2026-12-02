@@ -1,0 +1,76 @@
+name: Plugin docs
+
+on:
+  pull_request:
+    paths: &docs_paths
+      - 'site/**'
+      - 'examples/first-plugin/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/plugin-docs.yml'
+  push:
+    branches: [master]
+    paths: *docs_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ITO_PKG_REV: e7a607a3f994fb9fa4007ece62a9606ac830fc99
+
+jobs:
+  check:
+    name: Verify quickstart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install ito-pkg
+        run: cargo install --locked --git https://github.com/AtiinLabs/ito-pkg --rev "$ITO_PKG_REV"
+      - name: Test the example against the current SDK
+        working-directory: examples/first-plugin
+        run: |
+          cargo test --locked
+          ito-pkg pack --expect-abi 3
+          ito-pkg verify first-plugin.ito --expect-abi 3
+      - name: Test the quickstart from a fresh scaffold
+        run: |
+          example="$GITHUB_WORKSPACE/examples/first-plugin"
+          cd "$RUNNER_TEMP"
+          ito-pkg new first-plugin --type manga
+          cd first-plugin
+          cp "$example/src/lib.rs" src/lib.rs
+          cp "$example/manifest.json" "$example/page.png" .
+          cargo test --locked
+          ito-pkg pack --expect-abi 3
+          ito-pkg verify first-plugin.ito --expect-abi 3
+      - name: Upload static site
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    name: Publish SDK documentation
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: plugin-docs-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy static site
+        id: publish
+        uses: actions/deploy-pages@v4
