@@ -33,7 +33,7 @@
       <nav class="contents" aria-label="On this page">
         <p>On this page</p>
         <ol>
-          <li><a href="#sdk">Upgrade the SDK</a></li>
+          <li><a href="#sdk">SDK and lockfile</a></li>
           <li><a href="#network">Fetch and parse data</a></li>
           <li><a href="#controls">Settings and search controls</a></li>
           <li><a href="#chapters">Chapter catalogs and editions</a></li>
@@ -48,13 +48,8 @@
           <p class="lede">Turn your first source into a real catalog: fetch data, add controls, describe alternate chapters, and choose which Ito versions you support.</p>
         </div>
         <section id="sdk" aria-labelledby="sdk-title">
-          <h2 id="sdk-title">Upgrade the SDK</h2>
-          <p>The <a href="./">quickstart’s pinned packer</a> scaffolds against SDK 0.8.0. To use this guide and the richer <a href="source-home.html">source home components</a>, replace the <code>ito-rs</code> entry under <code>[dependencies]</code> in <code>Cargo.toml</code> with the merged SDK 0.11.0 revision:</p>
-          <div class="command"><pre><code>ito-rs = { git = "https://github.com/AtiinLabs/ito-rs", rev = "1099ef6f47ee9d1b9eddd73ff3ae408747348e9f" }</code></pre></div>
-          <div class="command"><pre><code>cargo update -p ito-rs
-cargo test --locked
-ito-pkg pack --expect-abi 3</code></pre></div>
-          <p>Commit <code>Cargo.toml</code> and <code>Cargo.lock</code> together. A newer SDK does not automatically require a newer app; the features you use determine that.</p>
+          <h2 id="sdk-title">SDK and lockfile</h2>
+          <p>The <a href="./">quickstart starter</a> already pins SDK 0.11.0 and generates <code>Cargo.lock</code>. You can use the examples in this guide and the <a href="source-home.html">source home builders</a> as-is. Commit <code>Cargo.toml</code> and <code>Cargo.lock</code> together so <code>ito-pkg pack</code> always builds with the same dependencies.</p>
         </section>
         <section id="network" aria-labelledby="network-title">
           <h2 id="network-title">Fetch and parse data</h2>
@@ -66,7 +61,7 @@ ito-pkg pack --expect-abi 3</code></pre></div>
     }
     Ok(response.body)
 }</code></pre></div>
-          <p>Use batched requests only for independent reads when the source permits concurrent traffic. <code>Request::send_all</code> accepts GET, HEAD, and OPTIONS and returns one result per request in input order. It needs an additional host import and requests in a batch do not share cookies from one another’s responses. See the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/BATCH-FETCH.md">batch fetch guide</a>.</p>
+          <p>Use batched requests only for independent reads when the source permits concurrent traffic. <code>Request::send_all</code> accepts GET, HEAD, and OPTIONS and returns one result per request in input order. It needs an additional host import and requests in a batch do not share cookies from one another’s responses. See the <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/BATCH-FETCH.md">batch fetch guide</a>.</p>
         </section>
         <section id="controls" aria-labelledby="controls-title">
           <h2 id="controls-title">Settings and search controls</h2>
@@ -95,7 +90,7 @@ ito-pkg pack --expect-abi 3</code></pre></div>
             <li>For alternative uploads, implement <code>get_chapter_editions</code> for manga or novels. Respect the host’s page limit, keep the scope the same across pages, and bind an opaque cursor to the title, account, and settings that produced it. While you return a next cursor, the page is <code>Partial</code>; an error is not a successful empty page.</li>
             <li>Set <code>ContentKind::Images</code> or <code>ContentKind::Text</code> per chapter. That chooses the reader, independently of whether the title is manga or a novel.</li>
           </ul>
-          <p>See <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/ABI3-MIGRATION.md#field-rules">chapter field rules</a> and the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/CHAPTER-EDITIONS.md">chapter editions contract</a> for schemas, limits, and validation.</p>
+          <p>See <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/ABI3-MIGRATION.md#field-rules">chapter field rules</a> and the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/CHAPTER-EDITIONS.md">chapter editions contract</a> for schemas, limits, and validation.</p>
         </section>
         <section id="media" aria-labelledby="media-title">
           <h2 id="media-title">Mixed media and images</h2>
@@ -109,11 +104,11 @@ ito-pkg pack --expect-abi 3</code></pre></div>
         <section id="compatibility" aria-labelledby="compatibility-title">
           <h2 id="compatibility-title">Check host compatibility</h2>
           <dl class="file-list">
-            <div><dt>ABI 3</dt><dd>Ito 1.5.0 supports ABI 3, rich controls, and chapter editions. The SDK pin and the ABI are separate version numbers.</dd></div>
-            <div><dt>Negotiated presentation</dt><dd>Ito 1.7.0 presents Featured, Shelf, and Tiles natively. The SDK lowers these components for older ABI 3 hosts. Check the <a href="source-home.html#compose">fallbacks</a> before deciding whether to raise <code>min_app_version</code>.</dd></div>
-            <div><dt>Host imports</dt><dd>Calling <code>Request::send_all</code> imports <code>fetch_batch</code>. Ito 1.5.0 cannot load that package, even if the call would only run on newer hosts. Use a build with the import, such as Ito 1.7.0, or leave that API out of your 1.5.0-compatible plugin.</dd></div>
+            <div><dt>ABI 3</dt><dd>The SDK version and ABI version are separate. Ito 1.7.0 supports ABI 3, rich controls, and chapter editions.</dd></div>
+            <div><dt>Negotiated presentation</dt><dd>Ito 1.7.0 presents Featured, Shelf, and Tiles natively. If you support earlier ABI 3 hosts, the SDK can <a href="source-home.html#compose">lower these components</a> to older layouts.</dd></div>
+            <div><dt>Host imports</dt><dd><code>Request::send_all</code> uses <code>fetch_batch</code>, which is available in Ito 1.7.0. A host without a required import cannot load the package, even if the code path isn’t called.</dd></div>
           </dl>
-          <p>Set <code>min_app_version</code> to the oldest Ito version you intend to support. Pack and verify the archive, then <a href="test-and-debug.html#tests">smoke-test it</a> on that version and on a current host.</p>
+          <p>New projects declare <code>min_app_version</code> as <code>1.7.0</code>. If you change it, use the oldest release that supports your plugin’s ABI and imports. Pack and verify the archive, then <a href="test-and-debug.html#tests">smoke-test it</a> on that release and on the current stable app.</p>
         </section>
       </main>
     </div>

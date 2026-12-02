@@ -46,14 +46,14 @@
           <p class="eyebrow">Quickstart <span> / </span> Rust · WebAssembly</p>
           <h1>Build your first plugin</h1>
           <p class="lede">Create a manga source with <code>ito-pkg</code>, install it in Ito, and read your first chapter. The sample has one title and one bundled page; no account or source server is needed.</p>
-          <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.5.0 or newer</a> on a device, or <a href="test-and-debug.html#simulator">run Ito in Simulator</a>.</p>
+          <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.7.0 or newer</a> on a device, or <a href="test-and-debug.html#simulator">run Ito in Simulator</a>.</p>
         </div>
         <section id="install-tools" aria-labelledby="install-title">
           <h2 id="install-title"><span>01</span> Install the tools</h2>
           <p>Ito loads WebAssembly plugins. Add the Wasm target and install the packer used for this guide.</p>
           <div class="command"><pre><code>rustup target add wasm32-unknown-unknown
 cargo install --locked --git https://github.com/AtiinLabs/ito-pkg \
-  --rev e7a607a3f994fb9fa4007ece62a9606ac830fc99</code></pre></div>
+  --rev 5e20eb364ce240eb33a5b0ae622714795002ce72</code></pre></div>
         </section>
         <section id="scaffold" aria-labelledby="scaffold-title">
           <h2 id="scaffold-title"><span>02</span> Scaffold a plugin</h2>
@@ -62,8 +62,8 @@ cargo install --locked --git https://github.com/AtiinLabs/ito-pkg \
 cd first-plugin</code></pre></div>
           <dl class="file-list">
             <div><dt><code>src/lib.rs</code></dt><dd>Implements the provider methods Ito calls.</dd></div>
-            <div><dt><code>manifest.json</code></dt><dd>Names the plugin and declares the minimum Ito version.</dd></div>
-            <div><dt><code>Cargo.toml</code> + <code>Cargo.lock</code></dt><dd>Pin the SDK and dependencies. Keep both in version control.</dd></div>
+            <div><dt><code>manifest.json</code></dt><dd>Names the plugin and sets Ito 1.7.0 as its minimum.</dd></div>
+            <div><dt><code>Cargo.toml</code> + <code>Cargo.lock</code></dt><dd>Pin SDK 0.11.0 and its dependencies for you. Keep both in version control.</dd></div>
           </dl>
         </section>
         <section id="add-sample" aria-labelledby="sample-title">
@@ -102,7 +102,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
             <li><strong>Bring your own content.</strong> Replace the fixture with your catalog and keep title and chapter keys stable across refreshes. Change both the manifest ID and the plugin’s ID constant when you create a new source.</li>
             <li><strong>Design the source home.</strong> See <a href="source-home.html">what each home layout looks like</a> and the Rust builders that produce it.</li>
             <li><strong>Try another media kind.</strong> Scaffold with <code>--type anime</code> or <code>--type novel</code> and follow the corresponding <a href="https://github.com/AtiinLabs/ito-rs/blob/master/src/provider.rs">provider trait</a>.</li>
-            <li><strong>Go beyond the starter.</strong> The <a href="advanced.html">advanced guide</a> covers upgrading the SDK, fetching data, adding controls, and checking compatibility.</li>
+            <li><strong>Go beyond the starter.</strong> The <a href="advanced.html">advanced guide</a> covers fetching data, adding controls, and checking compatibility.</li>
             <li><strong>Share a plugin.</strong> Follow the <a href="test-and-debug.html#publish">publishing checklist</a> to prepare a versioned update.</li>
           </ul>
         </section>

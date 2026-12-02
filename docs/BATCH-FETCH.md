@@ -2,10 +2,9 @@
 
 `Request::send_all` sends up to four read-only requests concurrently, so a paged chapter list or a
 home page with several sections takes about one round trip instead of one per request. It needs a
-host that provides the `ito:core/net.fetch_batch` import. A host checks a plugin's imports before
-loading it, so a plugin that calls `send_all` must set `min_app_version` to the first app release
-that has it. A plugin that never calls `send_all` doesn't import `fetch_batch` and keeps loading on
-older hosts.
+host that provides the `ito:core/net.fetch_batch` import. Ito 1.7.0 provides it. A host checks
+imports before loading the plugin, so set `min_app_version` to `1.7.0` or newer if you use
+`send_all`. A plugin that never calls `send_all` doesn't import `fetch_batch`.
 
 ```rust,ignore
 use ito_rs::net::Request;

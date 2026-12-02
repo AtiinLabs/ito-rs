@@ -51,7 +51,7 @@
         <section id="simulator" aria-labelledby="simulator-title">
           <h2 id="simulator-title">Run Ito in Simulator</h2>
           <ol>
-            <li>Check out <a href="https://github.com/AtiinLabs/Ito#build-from-source">the Ito app repository</a>. On your Mac, install the Xcode version required by that checkout and an iOS Simulator runtime. When testing a specific Ito release, use its tag and follow that tag’s requirements; for example, <a href="https://github.com/AtiinLabs/Ito/tree/v1.5.0#build-from-source">Ito 1.5.0 requires Xcode 26.2 or newer</a>.</li>
+            <li>Check out <a href="https://github.com/AtiinLabs/Ito/tree/v1.7.0#build-from-source">Ito v1.7.0</a>. It requires Xcode 27.1 or newer and an installed iOS Simulator runtime. For another Ito release, follow the build requirements in that tag.</li>
             <li>Open <code>Ito.xcodeproj</code>, select the <strong>Ito</strong> scheme and an iPhone or iPad Simulator, and click <strong>Run</strong>. Xcode builds and installs Ito on that Simulator. The downloadable IPA is for a physical device, not Simulator.</li>
             <li>Open <strong>Browse</strong> in Ito. Keep this screen open while you import your plugin.</li>
           </ol>
@@ -87,7 +87,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
           <h2 id="logs-title">Read plugin logs</h2>
           <p>Add a short marker inside the method you want to trace, then repack and reimport:</p>
           <div class="command"><pre><code>ito_rs::host::print("first-plugin: get_page_list");</code></pre></div>
-          <p>Run <code>xcrun simctl list devices booted</code> and replace <code>SIMULATOR_UDID</code> below with the device identifier. Start the stream and repeat the action in Ito. Ito 1.5.0’s in-app <strong>Debug Logs</strong> screen filters out this runner subsystem.</p>
+          <p>Run <code>xcrun simctl list devices booted</code> and replace <code>SIMULATOR_UDID</code> below with the device identifier. Start the stream and repeat the action in Ito. Ito 1.7.0’s in-app <strong>Debug Logs</strong> screen filters out this runner subsystem.</p>
           <div class="command"><pre><code>xcrun simctl spawn SIMULATOR_UDID log stream --level debug \
   --predicate 'subsystem == "com.ito.runner"'</code></pre></div>
           <p>If the stream shows <code>[Plugin] &lt;private&gt;</code>, Apple’s logging system has hidden your marker. To inspect Rust values, reproduce the issue in a native fixture test and run <code>cargo test --locked -- --nocapture</code> with a temporary assertion or print. Keep log privacy enabled.</p>

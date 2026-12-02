@@ -49,10 +49,10 @@ ABI 1 also need the ABI 2 changes (`MediaKind`, `ContentKind`, `ito_supported_ki
    when there is no group.
 4. Drop `as f32` casts and parse numbers as `f64`.
 5. Add `catalog: None` to every `Manga` and `Novel` literal (or set it, see below).
-6. Rebuild, set the manifest's `min_app_version` to the first Ito release that supports ABI 3 (1.5.0),
-   and bump the package version. Package with `ito-pkg`; where your `ito-pkg` supports it, pass
-   `--expect-abi 3` (or set `ITO_EXPECTED_ABI=3`) so a build that links an older SDK fails instead
-   of publishing an ABI mismatch.
+6. Rebuild, set the manifest's `min_app_version` to `1.7.0` for the current stable baseline,
+   and bump the package version. If you need to support an earlier release, test it with the
+   exact ABI and host imports your plugin uses. Package with `ito-pkg pack --expect-abi 3`
+   (or set `ITO_EXPECTED_ABI=3`) so a build with the wrong ABI fails before publishing.
 
 ## Field rules
 
