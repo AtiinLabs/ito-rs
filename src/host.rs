@@ -5,6 +5,12 @@ unsafe extern "C" {
     /// Imported only by plugins that call `Request::send_all`; wasm links an import only when
     /// something references it.
     pub fn fetch_batch(ptr: i32, len: i32) -> i32;
+    /// Imported only by plugins using the final-URL-aware v3 request protocol.
+    #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_net_fetch_v3")]
+    pub fn fetch_v3(ptr: i32, len: i32) -> i32;
+    /// Imported only by plugins using bounded v3 GET batches.
+    #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_net_fetch_batch_v3")]
+    pub fn fetch_batch_v3(ptr: i32, len: i32) -> i32;
     pub fn fetch_read(ptr: i32);
 }
 
@@ -41,6 +47,30 @@ unsafe extern "C" {
     pub fn webview_load_url(ptr: i32, len: i32) -> i32;
     pub fn webview_execute_js(ptr: i32, len: i32) -> i32;
     pub fn webview_read_result(ptr: i32);
+}
+
+pub mod script {
+    #[link(wasm_import_module = "ito:core/script")]
+    unsafe extern "C" {
+        /// Evaluates a JSON request synchronously and returns the encoded response length.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_script_eval_v1")]
+        pub fn eval_v1(ptr: i32, len: i32) -> i32;
+        /// Copies a pending response; negative results indicate absent or insufficient capacity.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_script_read_v1")]
+        pub fn read_v1(dest: i32, capacity: i32) -> i32;
+    }
+}
+
+pub mod protected {
+    #[link(wasm_import_module = "ito:core/protected")]
+    unsafe extern "C" {
+        /// Runs a typed JSON protected-source operation and returns its encoded response length.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_protected_call_v1")]
+        pub fn call_v1(ptr: i32, len: i32) -> i32;
+        /// Copies a pending response; negative results indicate absent or insufficient capacity.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_protected_read_v1")]
+        pub fn read_v1(dest: i32, capacity: i32) -> i32;
+    }
 }
 
 /// Prints to the host's log. Off wasm (the SDK's own tests) there is no host, so nothing is printed.
