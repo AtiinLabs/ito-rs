@@ -23,6 +23,7 @@
           <a href="./">Quickstart</a>
           <a href="test-and-debug.html" aria-current="page">Test and debug</a>
           <a href="source-home.html">Source home</a>
+          <a href="advanced.html">Advanced</a>
           <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
           <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
         </nav>
@@ -50,7 +51,7 @@
         <section id="simulator" aria-labelledby="simulator-title">
           <h2 id="simulator-title">Run Ito in Simulator</h2>
           <ol>
-            <li>On a Mac with Xcode and an iOS Simulator runtime installed, check out <a href="https://github.com/AtiinLabs/Ito">the Ito app repository</a>. Use a release tag when checking a specific app version.</li>
+            <li>Check out <a href="https://github.com/AtiinLabs/Ito#build-from-source">the Ito app repository</a>. On your Mac, install the Xcode version required by that checkout and an iOS Simulator runtime. When testing a specific Ito release, use its tag and follow that tag’s requirements; for example, <a href="https://github.com/AtiinLabs/Ito/tree/v1.5.0#build-from-source">Ito 1.5.0 requires Xcode 26.2 or newer</a>.</li>
             <li>Open <code>Ito.xcodeproj</code>, select the <strong>Ito</strong> scheme and an iPhone or iPad Simulator, and click <strong>Run</strong>. Xcode builds and installs Ito on that Simulator. The downloadable IPA is for a physical device, not Simulator.</li>
             <li>Open <strong>Browse</strong> in Ito. Keep this screen open while you import your plugin.</li>
           </ol>
@@ -59,7 +60,7 @@
         <section id="reinstall" aria-labelledby="reinstall-title">
           <h2 id="reinstall-title">Install and reinstall</h2>
           <p>Drag <code>first-plugin.ito</code> onto Ito’s <strong>Browse</strong> screen, or open the file with Ito. Use the packaged <code>.ito</code>, not the raw <code>.wasm</code>. On a device you can also open the package from Files.</p>
-          <p>After making a change, rerun <code>ito-pkg pack --expect-abi 3</code>, then reimport the file under the <strong>same filename</strong>. Ito validates the file before replacing the local copy. You don’t need to bump the manifest version for a same-filename local import.</p>
+          <p>After making a change, rerun <code>ito-pkg pack --expect-abi 3</code>, reimport the file under the <strong>same filename</strong>, and reopen the source from Browse. Ito validates the file before replacing the local copy. No version bump is needed for this direct file import.</p>
           <h3>If Finder drag and drop doesn’t reach Ito</h3>
           <p>Serve a local repository instead. From the plugin directory, use the commands below, replacing <code>first-plugin.ito</code> with your archive name if needed.</p>
           <div class="command"><pre><code>mkdir -p .ito-preview/packages
@@ -68,6 +69,8 @@ ito-pkg repo --input .ito-preview/packages --output .ito-preview/public \
   --url http://localhost:8080
 ito-pkg serve --path .ito-preview/public --port 8080</code></pre></div>
           <p>In Simulator, go to <strong>Browse → Repositories → Add Repository</strong> and enter <code>http://localhost:8080</code>. Open the repository and install the plugin. For a physical device, use your Mac’s LAN address in both <code>--url</code> and Ito. Don’t commit <code>.ito-preview/</code> or build outputs.</p>
+          <p><strong>Updating through the repository?</strong> Bump the manifest version, repack, recopy the new archive into <code>.ito-preview/packages/</code>, and rerun <code>ito-pkg repo</code>. The running server serves the regenerated files; it doesn’t rebuild the index. Refresh <strong>Repositories</strong> in Ito, then choose <strong>Update</strong>.</p>
+          <p>Stick to one install method per plugin while testing. Repository installs use the manifest ID as the filename, so dropping <code>first-plugin.ito</code> won’t necessarily replace a repository-installed copy.</p>
         </section>
         <section id="tests" aria-labelledby="tests-title">
           <h2 id="tests-title">What to test</h2>
@@ -100,7 +103,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         </section>
         <section id="publish" aria-labelledby="publish-title">
           <h2 id="publish-title">Publish an update</h2>
-          <p>Keep the same manifest <code>id</code> and bump its <code>version</code> for repository updates; the community repository also asks you to bump the crate version. Set <code>min_app_version</code> to the oldest Ito release with the imports and capabilities you require, and test on that release.</p>
+          <p>Keep the same manifest <code>id</code> and bump its <code>version</code> for repository updates; the community repository also asks you to bump the crate version. Check <a href="advanced.html#compatibility">host compatibility</a> and test the oldest Ito version you support.</p>
           <p>Use the <a href="https://github.com/AtiinLabs/ito-pkg#5-create-a-local-repository">packer’s repository commands</a> to self-host, or follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>. Next, see <a href="source-home.html">what you can build on the source home</a>.</p>
         </section>
       </main>

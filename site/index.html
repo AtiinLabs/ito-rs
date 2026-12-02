@@ -23,6 +23,7 @@
           <a href="./" aria-current="page">Quickstart</a>
           <a href="test-and-debug.html">Test and debug</a>
           <a href="source-home.html">Source home</a>
+          <a href="advanced.html">Advanced</a>
           <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
           <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
         </nav>
@@ -101,7 +102,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
             <li><strong>Bring your own content.</strong> Replace the fixture with your catalog and keep title and chapter keys stable across refreshes. Change both the manifest ID and the plugin’s ID constant when you create a new source.</li>
             <li><strong>Design the source home.</strong> See <a href="source-home.html">what each home layout looks like</a> and the Rust builders that produce it.</li>
             <li><strong>Try another media kind.</strong> Scaffold with <code>--type anime</code> or <code>--type novel</code> and follow the corresponding <a href="https://github.com/AtiinLabs/ito-rs/blob/master/src/provider.rs">provider trait</a>.</li>
-            <li><strong>Check compatibility.</strong> ABI 3 is not the only requirement; features such as <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/BATCH-FETCH.md">batch fetch</a> can require a newer app. Set <code>min_app_version</code> to the oldest version that supports your plugin’s features, and test there.</li>
+            <li><strong>Go beyond the starter.</strong> The <a href="advanced.html">advanced guide</a> covers upgrading the SDK, fetching data, adding controls, and checking compatibility.</li>
             <li><strong>Share a plugin.</strong> Follow the <a href="test-and-debug.html#publish">publishing checklist</a> to prepare a versioned update.</li>
           </ul>
         </section>

@@ -5,6 +5,7 @@ on:
     paths: &docs_paths
       - 'site/**'
       - 'examples/first-plugin/**'
+      - 'examples/rich-settings/**'
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -50,6 +51,12 @@ jobs:
           cargo test --locked
           ito-pkg pack --expect-abi 3
           ito-pkg verify first-plugin.ito --expect-abi 3
+      - name: Test the advanced rich settings example
+        working-directory: examples/rich-settings
+        run: |
+          cargo test --locked
+          ito-pkg pack --expect-abi 3
+          ito-pkg verify ito-rich-settings-example.ito --expect-abi 3
       - name: Upload static site
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Use advanced Ito SDK features: network requests, rich controls, chapter editions, mixed media, and image handling.">
+    <title>Advanced · Ito Plugin Docs</title>
+    <link rel="icon" href="assets/knot.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/brand.css">
+    <link rel="stylesheet" href="assets/docs.css">
+    <script src="assets/copy.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="identity" href="./" aria-label="Ito Plugin Docs home">
+          <img src="assets/ito.svg" alt="" width="94" height="27">
+          <span>Plugin Docs</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="./">Quickstart</a>
+          <a href="test-and-debug.html">Test and debug</a>
+          <a href="source-home.html">Source home</a>
+          <a href="advanced.html" aria-current="page">Advanced</a>
+          <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
+          <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <div class="frame docs-layout">
+      <nav class="contents" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#sdk">Upgrade the SDK</a></li>
+          <li><a href="#network">Fetch and parse data</a></li>
+          <li><a href="#controls">Settings and search controls</a></li>
+          <li><a href="#chapters">Chapter catalogs and editions</a></li>
+          <li><a href="#media">Mixed media and images</a></li>
+          <li><a href="#compatibility">Check host compatibility</a></li>
+        </ol>
+      </nav>
+      <main id="content">
+        <div class="intro">
+          <p class="eyebrow">Advanced <span> / </span> SDK 0.11 · ABI 3</p>
+          <h1>Advanced plugin features</h1>
+          <p class="lede">Turn your first source into a real catalog: fetch data, add controls, describe alternate chapters, and choose which Ito versions you support.</p>
+        </div>
+        <section id="sdk" aria-labelledby="sdk-title">
+          <h2 id="sdk-title">Upgrade the SDK</h2>
+          <p>The <a href="./">quickstart’s pinned packer</a> scaffolds against SDK 0.8.0. To use this guide and the richer <a href="source-home.html">source home components</a>, replace the <code>ito-rs</code> entry under <code>[dependencies]</code> in <code>Cargo.toml</code> with the merged SDK 0.11.0 revision:</p>
+          <div class="command"><pre><code>ito-rs = { git = "https://github.com/AtiinLabs/ito-rs", rev = "1099ef6f47ee9d1b9eddd73ff3ae408747348e9f" }</code></pre></div>
+          <div class="command"><pre><code>cargo update -p ito-rs
+cargo test --locked
+ito-pkg pack --expect-abi 3</code></pre></div>
+          <p>Commit <code>Cargo.toml</code> and <code>Cargo.lock</code> together. A newer SDK does not automatically require a newer app; the features you use determine that.</p>
+        </section>
+        <section id="network" aria-labelledby="network-title">
+          <h2 id="network-title">Fetch and parse data</h2>
+          <p>Use <code>ito_rs::net::Request</code> for HTTP and check the status before parsing JSON or HTML. A successful <code>send()</code> means you received a response, not that it was a 2xx response. Separate parsing and mapping so you can test them on saved fixtures without calling Ito’s host modules.</p>
+          <div class="command"><pre><code data-advanced-example="request">fn fetch_catalog(url: &amp;str) -&gt; ito_rs::Result&lt;Vec&lt;u8&gt;&gt; {
+    let response = ito_rs::net::Request::get(url).send()?;
+    if !(200..300).contains(&amp;response.status) {
+        return Err(ito_rs::Error::Server("The catalog could not be loaded.".into()));
+    }
+    Ok(response.body)
+}</code></pre></div>
+          <p>Use batched requests only for independent reads when the source permits concurrent traffic. <code>Request::send_all</code> accepts GET, HEAD, and OPTIONS and returns one result per request in input order. It needs an additional host import and requests in a batch do not share cookies from one another’s responses. See the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/BATCH-FETCH.md">batch fetch guide</a>.</p>
+        </section>
+        <section id="controls" aria-labelledby="controls-title">
+          <h2 id="controls-title">Settings and search controls</h2>
+          <p>Use <code>get_settings_form</code> for source preferences and <code>get_search_capabilities</code> for filters and sort controls on the current search. Read the typed values through <code>ControlValues::settings</code> or <code>ControlValues::search</code>. Defaults are applied when values are read; declaring a default doesn’t write it to storage.</p>
+          <p>For a first setting, add this import at the top of the quickstart’s <code>src/lib.rs</code>:</p>
+          <div class="command"><pre><code data-advanced-example="settings-import">use ito_rs::controls::{Control, ControlSection, SettingsForm};</code></pre></div>
+          <p>Add the method inside the existing <code>impl MangaProvider for FirstPlugin</code> block, not at module level:</p>
+          <div class="command"><pre><code data-advanced-example="settings">fn get_settings_form() -&gt; ito_rs::Result&lt;SettingsForm&gt; {
+    Ok(SettingsForm::new(vec![
+        ControlSection::new("reader", "Reader")
+            .control(Control::toggle("hide_locked", "Hide locked chapters", false)),
+    ]))
+}</code></pre></div>
+          <p>Declaring the switch adds it to Ito’s form. Read the value in your chapter or edition code to decide whether to keep locked chapters.</p>
+          <ul>
+            <li>Keep control IDs and option values stable even if the displayed labels change. For large lists, use a searchable catalog and <code>get_option_page</code> for both results and selected-value labels.</li>
+            <li>Declare user-entered credentials with <code>Control::secret</code> and read them with <code>ControlValues::secret</code>. Don’t save them as plain settings or echo them in logs, option IDs, errors, or backups.</li>
+          </ul>
+          <p>The <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/rich-settings">rich settings example</a> shows grouped settings, catalog paging, filters, and suggestions. It demonstrates browsing and controls, not a working chapter reader.</p>
+        </section>
+        <section id="chapters" aria-labelledby="chapters-title">
+          <h2 id="chapters-title">Chapter catalogs and editions</h2>
+          <ul>
+            <li>A chapter <code>key</code> identifies an exact upload; keep it stable. Chapter numbers are for display and ordering, not identity. Set <code>logical_unit_id</code> only when the source establishes that several uploads are the same reading position.</li>
+            <li>When returning <code>chapters</code> for a manga or novel, use <code>ChapterCatalog</code> to say what the list covers. <code>Visible</code> means what the source normally shows. Use <code>AllEligible</code> only if it includes every eligible upload. Mark a list <code>Partial</code> if more chapters remain.</li>
+            <li>For alternative uploads, implement <code>get_chapter_editions</code> for manga or novels. Respect the host’s page limit, keep the scope the same across pages, and bind an opaque cursor to the title, account, and settings that produced it. While you return a next cursor, the page is <code>Partial</code>; an error is not a successful empty page.</li>
+            <li>Set <code>ContentKind::Images</code> or <code>ContentKind::Text</code> per chapter. That chooses the reader, independently of whether the title is manga or a novel.</li>
+          </ul>
+          <p>See <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/ABI3-MIGRATION.md#field-rules">chapter field rules</a> and the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/CHAPTER-EDITIONS.md">chapter editions contract</a> for schemas, limits, and validation.</p>
+        </section>
+        <section id="media" aria-labelledby="media-title">
+          <h2 id="media-title">Mixed media and images</h2>
+          <dl class="file-list">
+            <div><dt>One source, several media kinds</dt><dd>Implement <code>SourceProvider</code>, declare the media kinds in <code>KINDS</code>, and call <code>export_plugin!</code> once. Narrow search when Ito passes a kind and search across served kinds when it passes <code>None</code>. Use chapter pages for manga or novels and episode videos for anime. The packer takes supported kinds from the Wasm export.</dd></div>
+            <div><dt>Images that need source-specific headers</dt><dd>For a plugin-owned image locator, <code>get_image_request</code> can supply the native request. Declare allowed HTTP(S) origins with <code>get_image_origins</code>, from source configuration rather than the requested image URL. Ito checks the scheme, host, and port and rejects cross-origin redirects on those requests.</dd></div>
+            <div><dt>Images supplied by the plugin</dt><dd>Use <code>handle_image</code> when the plugin must return the bytes itself, as the quickstart does. A native-image resolution error refuses the fetch; <code>Error::Unsupported</code> is the opt-out that allows the other path.</dd></div>
+          </dl>
+          <p>See the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/src/provider.rs">provider interfaces</a> for method signatures.</p>
+        </section>
+        <section id="compatibility" aria-labelledby="compatibility-title">
+          <h2 id="compatibility-title">Check host compatibility</h2>
+          <dl class="file-list">
+            <div><dt>ABI 3</dt><dd>Ito 1.5.0 supports ABI 3, rich controls, and chapter editions. The SDK pin and the ABI are separate version numbers.</dd></div>
+            <div><dt>Negotiated presentation</dt><dd>Ito 1.7.0 presents Featured, Shelf, and Tiles natively. The SDK lowers these components for older ABI 3 hosts. Check the <a href="source-home.html#compose">fallbacks</a> before deciding whether to raise <code>min_app_version</code>.</dd></div>
+            <div><dt>Host imports</dt><dd>Calling <code>Request::send_all</code> imports <code>fetch_batch</code>. Ito 1.5.0 cannot load that package, even if the call would only run on newer hosts. Use a build with the import, such as Ito 1.7.0, or leave that API out of your 1.5.0-compatible plugin.</dd></div>
+          </dl>
+          <p>Set <code>min_app_version</code> to the oldest Ito version you intend to support. Pack and verify the archive, then <a href="test-and-debug.html#tests">smoke-test it</a> on that version and on a current host.</p>
+        </section>
+      </main>
+    </div>
+    <footer class="frame site-footer">
+      <span>Ito / AtiinLabs</span>
+      <a href="https://github.com/AtiinLabs/ito-rs/blob/master/site/advanced.html">Edit this guide on GitHub</a>
+    </footer>
+    <p class="sr-only" id="copy-status" role="status"></p>
+  </body>
+</html>
