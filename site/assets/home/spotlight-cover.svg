@@ -1,0 +1,21 @@
+<!-- Illustration adapted from https://github.com/AtiinLabs/Ito/blob/96e832c/docs/design/source-home/styles-dark.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 235 180" font-family="system-ui,sans-serif">
+  <defs>
+    <filter id="ambient" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" />
+    </filter>
+    <clipPath id="art">
+      <rect width="215" height="160" rx="12" />
+    </clipPath>
+  </defs>
+  <g transform="translate(10 10)" clip-path="url(#art)">
+    <g filter="url(#ambient)">
+      <circle cx="60" cy="60" r="70" style="fill: #e07a9b" fill-opacity="0.6" />
+      <circle cx="160" cy="70" r="70" style="fill: #9b7ae0" fill-opacity="0.5" />
+    </g>
+    <rect x="80" y="14" width="56" height="84" rx="7" style="fill: #e07a9b" />
+    <rect x="56" y="110" width="104" height="10" rx="5" style="fill: #f2f2f7" fill-opacity="0.8" />
+    <rect x="72" y="128" width="72" height="7" rx="3.5" style="fill: #8e8e93" />
+    <rect x="78" y="142" width="60" height="12" rx="6" style="fill: #1f8a70" />
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+<!-- Illustration adapted from https://github.com/AtiinLabs/Ito/blob/96e832c/docs/design/source-home/styles-dark.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 235 180" font-family="system-ui,sans-serif">
+  <g transform="translate(10 18)">
+    <rect width="62" height="93" rx="8" fill="#e07a9b" />
+    <rect x="72" width="62" height="93" rx="8" fill="#9b7ae0" />
+    <rect x="144" width="62" height="93" rx="8" fill="#5fb89a" />
+    <g fill="#24212a" fill-opacity="0.88">
+      <rect x="4" y="4" width="36" height="16" rx="8" />
+      <rect x="76" y="4" width="36" height="16" rx="8" />
+      <rect x="148" y="4" width="36" height="16" rx="8" />
+    </g>
+    <g fill="#f2f2f7" font-size="9" font-weight="700" text-anchor="middle">
+      <text x="22" y="15">Rank 1</text>
+      <text x="94" y="15">Rank 2</text>
+      <text x="166" y="15">Rank 3</text>
+    </g>
+    <g fill="#f2f2f7" fill-opacity="0.75">
+      <rect y="102" width="54" height="7" rx="3.5" />
+      <rect x="72" y="102" width="50" height="7" rx="3.5" />
+      <rect x="144" y="102" width="56" height="7" rx="3.5" />
+    </g>
+  </g>
+</svg>

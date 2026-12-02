@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Install, test, and debug Ito source plugins on an iOS Simulator or device.">
+    <title>Test and debug · Ito Plugin Docs</title>
+    <link rel="icon" href="assets/knot.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/brand.css">
+    <link rel="stylesheet" href="assets/docs.css">
+    <script src="assets/copy.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="identity" href="./" aria-label="Ito Plugin Docs home">
+          <img src="assets/ito.svg" alt="" width="94" height="27">
+          <span>Plugin Docs</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="./">Quickstart</a>
+          <a href="test-and-debug.html" aria-current="page">Test and debug</a>
+          <a href="source-home.html">Source home</a>
+          <a href="advanced.html">Advanced</a>
+          <a href="https://atiinlabs.github.io/Ito/">Ito app</a>
+          <a href="https://github.com/AtiinLabs/ito-rs">SDK on GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <div class="frame docs-layout">
+      <nav class="contents" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#simulator">Run Ito in Simulator</a></li>
+          <li><a href="#reinstall">Install and reinstall</a></li>
+          <li><a href="#tests">What to test</a></li>
+          <li><a href="#logs">Read plugin logs</a></li>
+          <li><a href="#troubleshoot">Troubleshoot</a></li>
+          <li><a href="#publish">Publish an update</a></li>
+        </ol>
+      </nav>
+      <main id="content">
+        <div class="intro">
+          <p class="eyebrow">Development <span> / </span> Simulator · Device</p>
+          <h1>Test and debug</h1>
+          <p class="lede">Test your Rust code locally, then run the exact <code>.ito</code> archive your readers will install. Rebuild and reimport it without rebuilding Ito.</p>
+          <p>Start with the <a href="./">quickstart</a> if you don’t have a packaged plugin yet.</p>
+        </div>
+        <section id="simulator" aria-labelledby="simulator-title">
+          <h2 id="simulator-title">Run Ito in Simulator</h2>
+          <ol>
+            <li>Check out <a href="https://github.com/AtiinLabs/Ito/tree/v1.7.0#build-from-source">Ito v1.7.0</a>. It requires Xcode 27.1 or newer and an installed iOS Simulator runtime. For another Ito release, follow the build requirements in that tag.</li>
+            <li>Open <code>Ito.xcodeproj</code>, select the <strong>Ito</strong> scheme and an iPhone or iPad Simulator, and click <strong>Run</strong>. Xcode builds and installs Ito on that Simulator. The downloadable IPA is for a physical device, not Simulator.</li>
+            <li>Open <strong>Browse</strong> in Ito. Keep this screen open while you import your plugin.</li>
+          </ol>
+          <p>If Xcode doesn’t list a simulator, <a href="https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices">install or select an iOS run destination</a> first.</p>
+        </section>
+        <section id="reinstall" aria-labelledby="reinstall-title">
+          <h2 id="reinstall-title">Install and reinstall</h2>
+          <p>Drag <code>first-plugin.ito</code> onto Ito’s <strong>Browse</strong> screen, or open the file with Ito. Use the packaged <code>.ito</code>, not the raw <code>.wasm</code>. On a device you can also open the package from Files.</p>
+          <p>After making a change, rerun <code>ito-pkg pack --expect-abi 3</code>, reimport the file under the <strong>same filename</strong>, and reopen the source from Browse. Ito validates the file before replacing the local copy. No version bump is needed for this direct file import.</p>
+          <h3>If Finder drag and drop doesn’t reach Ito</h3>
+          <p>Serve a local repository instead. From the plugin directory, use the commands below, replacing <code>first-plugin.ito</code> with your archive name if needed.</p>
+          <div class="command"><pre><code>mkdir -p .ito-preview/packages
+cp first-plugin.ito .ito-preview/packages/
+ito-pkg repo --input .ito-preview/packages --output .ito-preview/public \
+  --url http://localhost:8080
+ito-pkg serve --path .ito-preview/public --port 8080</code></pre></div>
+          <p>In Simulator, go to <strong>Browse → Repositories → Add Repository</strong> and enter <code>http://localhost:8080</code>. Open the repository and install the plugin. For a physical device, use your Mac’s LAN address in both <code>--url</code> and Ito. Don’t commit <code>.ito-preview/</code> or build outputs.</p>
+          <p><strong>Updating through the repository?</strong> Bump the manifest version, repack, recopy the new archive into <code>.ito-preview/packages/</code>, and rerun <code>ito-pkg repo</code>. The running server serves the regenerated files; it doesn’t rebuild the index. Refresh <strong>Repositories</strong> in Ito, then choose <strong>Update</strong>.</p>
+          <p>Stick to one install method per plugin while testing. Repository installs use the manifest ID as the filename, so dropping <code>first-plugin.ito</code> won’t necessarily replace a repository-installed copy.</p>
+        </section>
+        <section id="tests" aria-labelledby="tests-title">
+          <h2 id="tests-title">What to test</h2>
+          <div class="command"><pre><code>cargo test --locked
+ito-pkg pack --expect-abi 3
+ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
+          <dl class="file-list">
+            <div><dt>Native Rust tests</dt><dd>Test parsing and mapping with small, saved fixtures. Keep those functions separate from Ito’s network and HTML calls; native tests don’t provide the host imports a Wasm plugin uses.</dd></div>
+            <div><dt>Package verification</dt><dd>Check that the archive, manifest, ABI, and Wasm imports agree. A passing archive isn’t evidence that a provider returns usable content.</dd></div>
+            <div><dt>In-app smoke test</dt><dd>Open the source home and one listing, search for a known title, then open its details and first chapter or episode. Confirm the page renders or playback starts. Also try an empty search and one expected error path.</dd></div>
+          </dl>
+        </section>
+        <section id="logs" aria-labelledby="logs-title">
+          <h2 id="logs-title">Read plugin logs</h2>
+          <p>Add a short marker inside the method you want to trace, then repack and reimport:</p>
+          <div class="command"><pre><code>ito_rs::host::print("first-plugin: get_page_list");</code></pre></div>
+          <p>Run <code>xcrun simctl list devices booted</code> and replace <code>SIMULATOR_UDID</code> below with the device identifier. Start the stream and repeat the action in Ito. Ito 1.7.0’s in-app <strong>Debug Logs</strong> screen filters out this runner subsystem.</p>
+          <div class="command"><pre><code>xcrun simctl spawn SIMULATOR_UDID log stream --level debug \
+  --predicate 'subsystem == "com.ito.runner"'</code></pre></div>
+          <p>If the stream shows <code>[Plugin] &lt;private&gt;</code>, Apple’s logging system has hidden your marker. To inspect Rust values, reproduce the issue in a native fixture test and run <code>cargo test --locked -- --nocapture</code> with a temporary assertion or print. Keep log privacy enabled.</p>
+          <p>Log operation names, counts, or status codes. Never log credentials, cookies, headers, tokenized URLs, response bodies, or user content. Return a typed <code>ito_rs::Error</code> for expected failures rather than panicking.</p>
+        </section>
+        <section id="troubleshoot" aria-labelledby="troubleshoot-title">
+          <h2 id="troubleshoot-title">Troubleshoot</h2>
+          <dl class="file-list">
+            <div><dt>The plugin won’t install</dt><dd>Repack and verify the exact file you’re importing. If verification passes but Ito rejects it, check the app version, the manifest’s <code>min_app_version</code>, and the host imports the plugin uses.</dd></div>
+            <div><dt>The source opens but is empty</dt><dd>The scaffold returns empty results by design. Load a known fixture and check home, listings, and search separately before debugging the live source.</dd></div>
+            <div><dt>A chapter opens but its pages don’t load</dt><dd>Check the chapter key Ito gives you and what <code>get_page_list</code> returns. Confirm the image location is usable by Ito and that the response is an image, not an error page.</dd></div>
+          </dl>
+        </section>
+        <section id="publish" aria-labelledby="publish-title">
+          <h2 id="publish-title">Publish an update</h2>
+          <p>Keep the same manifest <code>id</code> and bump its <code>version</code> for repository updates; the community repository also asks you to bump the crate version. Check <a href="advanced.html#compatibility">host compatibility</a> and test the oldest Ito version you support.</p>
+          <p>Use the <a href="https://github.com/AtiinLabs/ito-pkg#5-create-a-local-repository">packer’s repository commands</a> to self-host, or follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>. Next, see <a href="source-home.html">what you can build on the source home</a>.</p>
+        </section>
+      </main>
+    </div>
+    <footer class="frame site-footer">
+      <span>Ito / AtiinLabs</span>
+      <a href="https://github.com/AtiinLabs/ito-rs/blob/master/site/test-and-debug.html">Edit this guide on GitHub</a>
+    </footer>
+    <p class="sr-only" id="copy-status" role="status"></p>
+  </body>
+</html>

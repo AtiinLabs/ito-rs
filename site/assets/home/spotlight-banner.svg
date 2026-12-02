@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 224" font-family="system-ui,sans-serif">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#354b70"/>
+      <stop offset="1" stop-color="#9a749e"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="20" y="17" width="280" height="108" rx="10"/></clipPath>
+  </defs>
+  <rect x="20" y="17" width="280" height="108" rx="10" fill="url(#sky)"/>
+  <g clip-path="url(#art)">
+    <circle cx="223" cy="55" r="18" fill="#f4d0a6"/>
+    <path d="M20 103l50-31 42 21 61-33 81 44 46-21v42H20Z" fill="#563e68"/>
+    <path d="M20 118l60-19 68 13 58-27 94 22v18H20Z" fill="#2d2744"/>
+  </g>
+  <text x="160" y="151" text-anchor="middle" fill="#f5f5f7" font-size="18" font-weight="700">Night Signal</text>
+  <text x="160" y="170" text-anchor="middle" fill="#c1bec7" font-size="12">Complete · Fantasy</text>
+  <rect x="111" y="179" width="98" height="22" rx="11" fill="#28463f"/>
+  <text x="160" y="194" text-anchor="middle" fill="#b7eed5" font-size="11">View Details</text>
+  <rect x="142" y="212" width="14" height="3" rx="1.5" fill="#f5f5f7"/>
+  <circle cx="163" cy="213.5" r="1.5" fill="#a6a5aa"/><circle cx="170" cy="213.5" r="1.5" fill="#a6a5aa"/>
+</svg>

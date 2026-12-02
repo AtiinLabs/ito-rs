@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 224" font-family="system-ui,sans-serif">
+  <g>
+    <rect x="23" y="16" width="33" height="49" rx="5" fill="#9b7ae0"/>
+    <rect x="23" y="87" width="33" height="49" rx="5" fill="#5fb89a"/>
+    <rect x="23" y="158" width="33" height="49" rx="5" fill="#e0b07a"/>
+  </g>
+  <g fill="#f5f5f7" font-size="15" font-weight="700">
+    <text x="69" y="37">Night Signal</text><text x="69" y="108">Afterglow</text><text x="69" y="179">Paper Skies</text>
+  </g>
+  <g fill="#c1bec7" font-size="12">
+    <text x="69" y="55">Complete</text><text x="69" y="126">Ongoing</text><text x="69" y="197">Complete</text>
+  </g>
+  <path d="M69 75h227m-227 71h227" stroke="#3b3b45"/>
+</svg>
