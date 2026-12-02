@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  ITO_PKG_REV: 5e20eb364ce240eb33a5b0ae622714795002ce72
+  ITO_PKG_REV: e82bdacf56e100c451b9794f355a3b339eb84bf9
 
 jobs:
   check:
