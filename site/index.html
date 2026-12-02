@@ -38,6 +38,8 @@
           <li><a href="#add-sample">Add a working chapter</a></li>
           <li><a href="#pack">Pack and verify</a></li>
           <li><a href="#open">Open it in Ito</a></li>
+          <li><a href="#anime">Try an anime plugin</a></li>
+          <li><a href="#novel">Try a novel plugin</a></li>
           <li><a href="#next">Where to go next</a></li>
         </ol>
       </nav>
@@ -47,6 +49,7 @@
           <h1>Build your first plugin</h1>
           <p class="lede">Create a manga source with <code>ito-pkg</code>, install it in Ito, and read your first chapter. The sample has one title and one bundled page; no account or source server is needed.</p>
           <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.7.0 or newer</a> on a device, or <a href="test-and-debug.html#simulator">run Ito in Simulator</a>.</p>
+          <p>Working on another media kind? Install the tools below, then jump to the <a href="#anime">anime</a> or <a href="#novel">novel</a> walkthrough.</p>
         </div>
         <section id="install-tools" aria-labelledby="install-title">
           <h2 id="install-title"><span>01</span> Install the tools</h2>
@@ -89,19 +92,48 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         <section id="open" aria-labelledby="open-title">
           <h2 id="open-title"><span>05</span> Open it in Ito</h2>
           <ol>
-            <li>Open <code>first-plugin.ito</code> with Ito, or drop it onto the <strong>Browse</strong> tab.</li>
+            <li>On a device, open <code>first-plugin.ito</code> with Ito. In Simulator, <a href="test-and-debug.html#local-repository">install it from a local repository</a>.</li>
             <li>In <strong>Browse</strong>, open <strong>First Plugin</strong>, then <strong>Night Signal</strong>.</li>
             <li>Open chapter <strong>A light on the ridge</strong>. The reader should show an illustrated page titled <strong>Night Signal</strong>.</li>
           </ol>
           <p>Before adapting the sample, also open <strong>Sample library</strong> and search for <strong>signal</strong>. Both should find the same title.</p>
           <p>For rebuilds, local repository installs, and logs, see <a href="test-and-debug.html">Test and debug</a>.</p>
         </section>
+        <section id="anime" aria-labelledby="anime-title">
+          <h2 id="anime-title">Try an anime plugin</h2>
+          <p>Start in a directory that doesn’t contain <code>first-anime</code>. Keep the generated Cargo files and copy the <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/first-anime">anime provider and manifest</a> into the new project.</p>
+          <div class="command"><pre><code>ito-pkg new first-anime --type anime &amp;&amp; (
+  cd first-anime &amp;&amp;
+  example=https://raw.githubusercontent.com/AtiinLabs/ito-rs/master/examples/first-anime &amp;&amp;
+  curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp;
+  curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp;
+  cargo test --locked &amp;&amp;
+  ito-pkg pack --expect-abi 3 &amp;&amp;
+  ito-pkg verify first-anime.ito --expect-abi 3
+)</code></pre></div>
+          <p><a href="test-and-debug.html#reinstall">Install the plugin</a> from <code>first-anime/first-anime.ito</code>. Open <strong>First Anime → Signal Test → First Transmission</strong>. Playback uses a short, silent HTTPS test clip hosted with these docs, so it requires an internet connection.</p>
+          <p><code>get_anime_update</code> supplies the episode list. <code>get_video_list</code> checks the title and episode keys, then returns the MP4 URL as a <code>Video</code>. Ito’s player fetches the video; the plugin doesn’t download it.</p>
+        </section>
+        <section id="novel" aria-labelledby="novel-title">
+          <h2 id="novel-title">Try a novel plugin</h2>
+          <p>Start in a directory that doesn’t contain <code>first-novel</code>. Keep the generated Cargo files and copy the <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/first-novel">novel provider and manifest</a> into the new project.</p>
+          <div class="command"><pre><code>ito-pkg new first-novel --type novel &amp;&amp; (
+  cd first-novel &amp;&amp;
+  example=https://raw.githubusercontent.com/AtiinLabs/ito-rs/master/examples/first-novel &amp;&amp;
+  curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp;
+  curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp;
+  cargo test --locked &amp;&amp;
+  ito-pkg pack --expect-abi 3 &amp;&amp;
+  ito-pkg verify first-novel.ito --expect-abi 3
+)</code></pre></div>
+          <p><a href="test-and-debug.html#reinstall">Install the plugin</a> from <code>first-novel/first-novel.ito</code>. Open <strong>First Novel → The Lantern Letter → A Letter at Dusk</strong>. The text starts with “The lantern was still lit.” No network is needed to read it.</p>
+          <p><code>get_novel_update</code> marks the chapter as <code>ContentKind::Text</code> to select the text reader. <code>get_chapter_content</code> returns the inline text as <code>PageContent::Text</code>.</p>
+        </section>
         <section id="next" aria-labelledby="next-title">
           <h2 id="next-title">Where to go next</h2>
           <ul>
-            <li><strong>Bring your own content.</strong> Replace the fixture with your catalog and keep title and chapter keys stable across refreshes. Change both the manifest ID and the plugin’s ID constant when you create a new source.</li>
+            <li><strong>Bring your own content.</strong> Replace the fixture with your catalog and keep title, chapter, and episode keys stable across refreshes. Use a unique manifest ID. If you adapt the manga example, update its <code>PLUGIN_ID</code> constant too: the bundled page’s <code>ito://</code> URL uses it.</li>
             <li><strong>Design the source home.</strong> See <a href="source-home.html">what each home layout looks like</a> and the Rust builders that produce it.</li>
-            <li><strong>Try another media kind.</strong> Scaffold with <code>--type anime</code> or <code>--type novel</code> and follow the corresponding <a href="https://github.com/AtiinLabs/ito-rs/blob/master/src/provider.rs">provider trait</a>.</li>
             <li><strong>Go beyond the starter.</strong> The <a href="advanced.html">advanced guide</a> covers fetching data, adding controls, and checking compatibility.</li>
             <li><strong>Share a plugin.</strong> Follow the <a href="test-and-debug.html#publish">publishing checklist</a> to prepare a versioned update.</li>
           </ul>

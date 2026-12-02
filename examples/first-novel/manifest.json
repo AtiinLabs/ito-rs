@@ -1,0 +1,15 @@
+{
+  "id": "com.atiinlabs.first_novel",
+  "name": "First Novel",
+  "version": "1.0.0",
+  "min_app_version": "1.7.0",
+  "type": "novel",
+  "url": "https://atiinlabs.github.io/ito-rs/",
+  "sourceUrl": "https://github.com/AtiinLabs/ito-rs",
+  "language": "en",
+  "languages": ["en"],
+  "author": "AtiinLabs",
+  "description": "A one-chapter novel sample for the Ito plugin walkthrough.",
+  "contentRating": 0,
+  "nsfw": 0
+}

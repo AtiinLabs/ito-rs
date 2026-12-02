@@ -4,8 +4,7 @@ on:
   pull_request:
     paths: &docs_paths
       - 'site/**'
-      - 'examples/first-plugin/**'
-      - 'examples/rich-settings/**'
+      - 'examples/**'
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -34,23 +33,36 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Install ito-pkg
         run: cargo install --locked --git https://github.com/AtiinLabs/ito-pkg --rev "$ITO_PKG_REV"
-      - name: Test the example against the current SDK
-        working-directory: examples/first-plugin
+      - name: Test the working examples against the current SDK
         run: |
-          cargo test --locked
-          ito-pkg pack --expect-abi 3
-          ito-pkg verify first-plugin.ito --expect-abi 3
-      - name: Test the quickstart from a fresh scaffold
+          for name in first-plugin first-anime first-novel; do
+            (
+              cd "examples/$name"
+              cargo test --locked
+              ito-pkg pack --expect-abi 3
+              ito-pkg verify "$name.ito" --expect-abi 3
+            )
+          done
+      - name: Test each walkthrough from a fresh scaffold
         run: |
-          example="$GITHUB_WORKSPACE/examples/first-plugin"
           cd "$RUNNER_TEMP"
-          ito-pkg new first-plugin --type manga
-          cd first-plugin
-          cp "$example/src/lib.rs" src/lib.rs
-          cp "$example/manifest.json" "$example/page.png" .
-          cargo test --locked
-          ito-pkg pack --expect-abi 3
-          ito-pkg verify first-plugin.ito --expect-abi 3
+          for pair in manga:first-plugin anime:first-anime novel:first-novel; do
+            kind="${pair%%:*}"
+            name="${pair#*:}"
+            example="$GITHUB_WORKSPACE/examples/$name"
+            ito-pkg new "$name" --type "$kind"
+            (
+              cd "$name"
+              cp "$example/src/lib.rs" src/lib.rs
+              cp "$example/manifest.json" .
+              if [[ "$kind" == manga ]]; then
+                cp "$example/page.png" .
+              fi
+              cargo test --locked
+              ito-pkg pack --expect-abi 3
+              ito-pkg verify "$name.ito" --expect-abi 3
+            )
+          done
       - name: Test the advanced rich settings example
         working-directory: examples/rich-settings
         run: |
