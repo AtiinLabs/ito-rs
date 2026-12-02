@@ -92,7 +92,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         <section id="open" aria-labelledby="open-title">
           <h2 id="open-title"><span>05</span> Open it in Ito</h2>
           <ol>
-            <li>Open <code>first-plugin.ito</code> with Ito, or drop it onto the <strong>Browse</strong> tab.</li>
+            <li>On a device, open <code>first-plugin.ito</code> with Ito. In Simulator, <a href="test-and-debug.html#local-repository">install it from a local repository</a>.</li>
             <li>In <strong>Browse</strong>, open <strong>First Plugin</strong>, then <strong>Night Signal</strong>.</li>
             <li>Open chapter <strong>A light on the ridge</strong>. The reader should show an illustrated page titled <strong>Night Signal</strong>.</li>
           </ol>
@@ -111,7 +111,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
   ito-pkg pack --expect-abi 3 &amp;&amp;
   ito-pkg verify first-anime.ito --expect-abi 3
 )</code></pre></div>
-          <p>Import <code>first-anime/first-anime.ito</code> into Ito. Open <strong>First Anime → Signal Test → First Transmission</strong>. Playback uses a short, silent HTTPS test clip hosted with these docs, so it requires an internet connection.</p>
+          <p><a href="test-and-debug.html#reinstall">Install the plugin</a> from <code>first-anime/first-anime.ito</code>. Open <strong>First Anime → Signal Test → First Transmission</strong>. Playback uses a short, silent HTTPS test clip hosted with these docs, so it requires an internet connection.</p>
           <p><code>get_anime_update</code> supplies the episode list. <code>get_video_list</code> checks the title and episode keys, then returns the MP4 URL as a <code>Video</code>. Ito’s player fetches the video; the plugin doesn’t download it.</p>
         </section>
         <section id="novel" aria-labelledby="novel-title">
@@ -126,7 +126,7 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
   ito-pkg pack --expect-abi 3 &amp;&amp;
   ito-pkg verify first-novel.ito --expect-abi 3
 )</code></pre></div>
-          <p>Import <code>first-novel/first-novel.ito</code> into Ito. Open <strong>First Novel → The Lantern Letter → A Letter at Dusk</strong>. The text starts with “The lantern was still lit.” No network is needed to read it.</p>
+          <p><a href="test-and-debug.html#reinstall">Install the plugin</a> from <code>first-novel/first-novel.ito</code>. Open <strong>First Novel → The Lantern Letter → A Letter at Dusk</strong>. The text starts with “The lantern was still lit.” No network is needed to read it.</p>
           <p><code>get_novel_update</code> marks the chapter as <code>ContentKind::Text</code> to select the text reader. <code>get_chapter_content</code> returns the inline text as <code>PageContent::Text</code>.</p>
         </section>
         <section id="next" aria-labelledby="next-title">

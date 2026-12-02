@@ -59,10 +59,10 @@
         </section>
         <section id="reinstall" aria-labelledby="reinstall-title">
           <h2 id="reinstall-title">Install and reinstall</h2>
-          <p>Drag <code>first-plugin.ito</code> onto Ito’s <strong>Browse</strong> screen, or open the file with Ito. Use the packaged <code>.ito</code>, not the raw <code>.wasm</code>. On a device you can also open the package from Files.</p>
-          <p>After making a change, rerun <code>ito-pkg pack --expect-abi 3</code>, reimport the file under the <strong>same filename</strong>, and reopen the source from Browse. Ito validates the file before replacing the local copy. No version bump is needed for this direct file import.</p>
-          <h3>If Finder drag and drop doesn’t reach Ito</h3>
-          <p>Serve a local repository instead. From the plugin directory, use the commands below, replacing <code>first-plugin.ito</code> with your archive name if needed.</p>
+          <p>Use the packaged <code>.ito</code>, not the raw <code>.wasm</code>. On a device, open the package with Ito from Files. In Simulator, use the <a href="#local-repository">local repository steps below</a>. You can also try dropping the archive from Finder onto <strong>Browse</strong>; if Simulator doesn’t pass the file to Ito, use the repository.</p>
+          <p>For direct file imports, rerun <code>ito-pkg pack --expect-abi 3</code>, reimport under the <strong>same filename</strong>, and reopen the source from Browse. Ito validates the archive before replacing the local copy. This path doesn’t require a version bump.</p>
+          <h3 id="local-repository">Install from a local repository</h3>
+          <p>From the plugin directory, run these commands. Replace <code>first-plugin.ito</code> with your archive name if needed.</p>
           <div class="command"><pre><code>mkdir -p .ito-preview/packages
 cp first-plugin.ito .ito-preview/packages/
 ito-pkg repo --input .ito-preview/packages --output .ito-preview/public \
