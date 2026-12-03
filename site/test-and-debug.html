@@ -63,19 +63,22 @@
           <p>For direct file imports, rerun <code>ito-pkg pack --expect-abi 3</code>, reimport under the <strong>same filename</strong>, and reopen the source from Browse. Ito validates the archive before replacing the local copy. This path doesn’t require a version bump.</p>
           <h3 id="local-repository">Install from a local repository</h3>
           <p>From the plugin directory, run these commands. Replace <code>first-plugin.ito</code> with your archive name if needed.</p>
-          <div class="command"><pre><code>mkdir -p .ito-preview/packages
-cp first-plugin.ito .ito-preview/packages/
+          <div class="command"><pre><code>mkdir -p .ito-preview/packages &amp;&amp;
+cp first-plugin.ito .ito-preview/packages/ &amp;&amp;
 ito-pkg repo --input .ito-preview/packages --output .ito-preview/public \
-  --url http://localhost:8080
+  --url http://localhost:8080 &amp;&amp;
 ito-pkg serve --path .ito-preview/public --port 8080</code></pre></div>
           <p>In Simulator, go to <strong>Browse → Repositories → Add Repository</strong> and enter <code>http://localhost:8080</code>. Open the repository and install the plugin. For a physical device, use your Mac’s LAN address in both <code>--url</code> and Ito. Don’t commit <code>.ito-preview/</code> or build outputs.</p>
+          <p><code>ito-pkg serve</code> listens on your network interfaces. Use it only on a trusted network and stop it with <strong>Ctrl+C</strong>.</p>
           <p><strong>Updating through the repository?</strong> Bump the manifest version, repack, recopy the new archive into <code>.ito-preview/packages/</code>, and rerun <code>ito-pkg repo</code>. The running server serves the regenerated files; it doesn’t rebuild the index. Refresh <strong>Repositories</strong> in Ito, then choose <strong>Update</strong>.</p>
           <p>Stick to one install method per plugin while testing. Repository installs use the manifest ID as the filename, so dropping <code>first-plugin.ito</code> won’t necessarily replace a repository-installed copy.</p>
         </section>
         <section id="tests" aria-labelledby="tests-title">
           <h2 id="tests-title">What to test</h2>
-          <div class="command"><pre><code>cargo test --locked
-ito-pkg pack --expect-abi 3
+          <div class="command"><pre><code>cargo fmt --check &amp;&amp;
+cargo clippy --locked --all-targets -- -D warnings &amp;&amp;
+cargo test --locked &amp;&amp;
+ito-pkg pack --expect-abi 3 &amp;&amp;
 ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
           <dl class="file-list">
             <div><dt>Native Rust tests</dt><dd>Test parsing and mapping with small, saved fixtures. Keep those functions separate from Ito’s network and HTML calls; native tests don’t provide the host imports a Wasm plugin uses.</dd></div>
@@ -103,6 +106,15 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         </section>
         <section id="publish" aria-labelledby="publish-title">
           <h2 id="publish-title">Publish and update</h2>
+          <h3 id="github-template">Publish with the GitHub template</h3>
+          <p>Use the <a href="https://github.com/AtiinLabs/ito-plugin-template">Ito Plugin Starter</a> to create a public repository with a working manga sample and preconfigured checks. The starter README covers scaffolding manga, anime, and novel sources, building <code>.ito</code> archives, and serving a feed locally.</p>
+          <ol>
+            <li>Click <strong>Use this template</strong>, then follow the starter README to try the sample and create your own plugin. Replace the sample ID in both <code>manifest.json</code> and <code>src/lib.rs</code> if you adapt it; the image test checks that they agree. Remove the sample if you created a different crate.</li>
+            <li>In your repository, open <strong>Settings → Pages</strong> and set the source to <strong>GitHub Actions</strong>.</li>
+            <li>After <strong>Check plugins</strong> passes on the default branch, run <strong>Actions → Publish repository</strong>. Copy the repository URL from the run summary and add it in Ito under <strong>Browse → Repositories → Add Repository</strong>.</li>
+          </ol>
+          <p>For an update, keep the manifest ID, bump the manifest version, and publish again. CI rejects changed release inputs without a version bump. Leave the older copy installed, refresh the repository in Ito, and choose <strong>Update</strong>. Publishing reuses unchanged archives and retains previous package URLs. See the starter README for protecting and recovering the generated publication history.</p>
+          <h3 id="self-host">Use your own HTTPS host</h3>
           <p>From your plugin directory, set the final HTTPS URL, including any subpath and without a trailing slash. For example, a GitHub Pages project can use <code>https://you.github.io/plugins</code>. Keep the input archives separate from the generated site.</p>
           <div class="command"><pre><code>repo_url=https://you.example/plugins
 stage=$(mktemp -d)</code></pre></div>

@@ -49,14 +49,14 @@
           <h1>Build your first plugin</h1>
           <p class="lede">Create a manga source with <code>ito-pkg</code>, install it in Ito, and read your first chapter. The sample has one title and one bundled page; no account or source server is needed.</p>
           <p class="requirement"><strong>Before you start:</strong> install <a href="https://rustup.rs/">Rust via rustup</a> and have <a href="https://atiinlabs.github.io/Ito/install/">Ito 1.7.0 or newer</a> on a device, or <a href="test-and-debug.html#simulator">run Ito in Simulator</a>.</p>
-          <p>Working on another media kind? Install the tools below, then jump to the <a href="#anime">anime</a> or <a href="#novel">novel</a> walkthrough.</p>
+          <p>Want CI and GitHub Pages hosting preconfigured? Start with the <a href="https://github.com/AtiinLabs/ito-plugin-template">GitHub template</a>. To learn locally first, follow the commands below. For another media kind, jump to the <a href="#anime">anime</a> or <a href="#novel">novel</a> walkthrough after installing the tools.</p>
         </div>
         <section id="install-tools" aria-labelledby="install-title">
           <h2 id="install-title"><span>01</span> Install the tools</h2>
           <p>Ito loads WebAssembly plugins. Add the Wasm target and install the packer used for this guide.</p>
           <div class="command"><pre><code>rustup target add wasm32-unknown-unknown
 cargo install --locked --git https://github.com/AtiinLabs/ito-pkg \
-  --rev e82bdacf56e100c451b9794f355a3b339eb84bf9</code></pre></div>
+  --rev a2e6af9f3dc93dfc13b31e729b84e933312e6d99</code></pre></div>
         </section>
         <section id="scaffold" aria-labelledby="scaffold-title">
           <h2 id="scaffold-title"><span>02</span> Scaffold a plugin</h2>
@@ -85,7 +85,10 @@ curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp; \
         </section>
         <section id="pack" aria-labelledby="pack-title">
           <h2 id="pack-title"><span>04</span> Pack and verify</h2>
-          <div class="command"><pre><code>ito-pkg pack --expect-abi 3
+          <div class="command"><pre><code>cargo fmt &amp;&amp;
+cargo clippy --locked --all-targets -- -D warnings &amp;&amp;
+cargo test --locked &amp;&amp;
+ito-pkg pack --expect-abi 3 &amp;&amp;
 ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
           <p><code>pack</code> builds the Wasm module and bundles it with the manifest in <code>first-plugin.ito</code>. <code>verify</code> checks the archive, not what the plugin does in Ito.</p>
         </section>
@@ -107,6 +110,8 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
   example=https://atiinlabs.github.io/ito-rs/downloads/first-anime &amp;&amp;
   curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp;
   curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp;
+  cargo fmt &amp;&amp;
+  cargo clippy --locked --all-targets -- -D warnings &amp;&amp;
   cargo test --locked &amp;&amp;
   ito-pkg pack --expect-abi 3 &amp;&amp;
   ito-pkg verify first-anime.ito --expect-abi 3
@@ -122,6 +127,8 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
   example=https://atiinlabs.github.io/ito-rs/downloads/first-novel &amp;&amp;
   curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp;
   curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp;
+  cargo fmt &amp;&amp;
+  cargo clippy --locked --all-targets -- -D warnings &amp;&amp;
   cargo test --locked &amp;&amp;
   ito-pkg pack --expect-abi 3 &amp;&amp;
   ito-pkg verify first-novel.ito --expect-abi 3

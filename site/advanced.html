@@ -49,7 +49,7 @@
         </div>
         <section id="sdk" aria-labelledby="sdk-title">
           <h2 id="sdk-title">SDK and lockfile</h2>
-          <p>The <a href="./">quickstart starter</a> already pins SDK 0.11.0 and generates <code>Cargo.lock</code>. You can use the examples in this guide and the <a href="source-home.html">source home builders</a> as-is. Commit <code>Cargo.toml</code> and <code>Cargo.lock</code> together so <code>ito-pkg pack</code> always builds with the same dependencies.</p>
+          <p>The <a href="./">local quickstart</a> and <a href="https://github.com/AtiinLabs/ito-plugin-template">GitHub template</a> both pin SDK 0.11.0 and include <code>Cargo.lock</code>. Commit <code>Cargo.toml</code> and <code>Cargo.lock</code> together so <code>ito-pkg pack</code> builds with the same dependencies. Keep each template plugin’s build inputs inside its crate. Changes to a published crate or shared build configuration need a manifest version bump; documentation-only changes do not.</p>
         </section>
         <section id="network" aria-labelledby="network-title">
           <h2 id="network-title">Fetch and parse data</h2>
@@ -61,7 +61,7 @@
     }
     Ok(response.body)
 }</code></pre></div>
-          <p>Use batched requests only for independent reads when the source permits concurrent traffic. <code>Request::send_all</code> accepts GET, HEAD, and OPTIONS and returns one result per request in input order. It needs an additional host import and requests in a batch do not share cookies from one another’s responses. See the <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/BATCH-FETCH.md">batch fetch guide</a>.</p>
+          <p>Use batched requests only for independent reads when the source permits concurrent traffic. <code>Request::send_all</code> accepts GET, HEAD, and OPTIONS and returns one result per request in input order. It needs an additional host import and requests in a batch do not share cookies from one another’s responses. See the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/BATCH-FETCH.md">batch fetch guide for the pinned SDK</a>.</p>
         </section>
         <section id="controls" aria-labelledby="controls-title">
           <h2 id="controls-title">Settings and search controls</h2>
@@ -80,7 +80,7 @@
             <li>Keep control IDs and option values stable even if the displayed labels change. For large lists, use a searchable catalog and <code>get_option_page</code> for both results and selected-value labels.</li>
             <li>Declare user-entered credentials with <code>Control::secret</code> and read them with <code>ControlValues::secret</code>. Don’t save them as plain settings or echo them in logs, option IDs, errors, or backups.</li>
           </ul>
-          <p>The <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/rich-settings">rich settings example</a> shows grouped settings, catalog paging, filters, and suggestions. It demonstrates browsing and controls, not a working chapter reader.</p>
+          <p>The <a href="https://github.com/AtiinLabs/ito-rs/tree/1099ef6/examples/rich-settings">rich settings example for the pinned SDK</a> shows grouped settings, catalog paging, filters, and suggestions. It demonstrates browsing and controls, not a working chapter reader.</p>
         </section>
         <section id="chapters" aria-labelledby="chapters-title">
           <h2 id="chapters-title">Chapter catalogs and editions</h2>
@@ -90,7 +90,7 @@
             <li>For alternative uploads, implement <code>get_chapter_editions</code> for manga or novels. Respect the host’s page limit, keep the scope the same across pages, and bind an opaque cursor to the title, account, and settings that produced it. While you return a next cursor, the page is <code>Partial</code>; an error is not a successful empty page.</li>
             <li>Set <code>ContentKind::Images</code> or <code>ContentKind::Text</code> per chapter. That chooses the reader, independently of whether the title is manga or a novel.</li>
           </ul>
-          <p>See <a href="https://github.com/AtiinLabs/ito-rs/blob/master/docs/ABI3-MIGRATION.md#field-rules">chapter field rules</a> and the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/CHAPTER-EDITIONS.md">chapter editions contract</a> for schemas, limits, and validation.</p>
+          <p>See <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/ABI3-MIGRATION.md#field-rules">chapter field rules</a> and the <a href="https://github.com/AtiinLabs/ito-rs/blob/1099ef6/docs/CHAPTER-EDITIONS.md">chapter editions contract</a> for schemas, limits, and validation.</p>
         </section>
         <section id="media" aria-labelledby="media-title">
           <h2 id="media-title">Mixed media and images</h2>
