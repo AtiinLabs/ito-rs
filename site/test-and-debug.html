@@ -134,10 +134,10 @@ curl -fsSL "$repo_url/$package_path" -o "$stage/downloaded.ito" &amp;&amp;
           <p>No output from <code>cmp</code> means the download matches your archive. If the index has an <code>icon_url</code>, check that URL too.</p>
           <ol>
             <li><strong>Clean install:</strong> in Ito, go to <strong>Browse → Repositories → Add Repository</strong> and enter your HTTPS repository URL. Open it and install the plugin. Use a fresh Simulator if you already have an installed copy whose local data you want to keep.</li>
-            <li><strong>Publish an update:</strong> keep the same manifest <code>id</code>, bump its <code>version</code>, and make a visible change, such as a source-home label. A crate-version bump is also required for community submissions, not for self-hosted updates. Check <a href="advanced.html#compatibility">host compatibility</a>, test the oldest Ito version you support, and rerun the build block with the same <code>$stage</code> and <code>$repo_url</code>. Deploy the updated output and check the new package URL.</li>
+            <li><strong>Publish an update:</strong> keep the same manifest <code>id</code>, bump its <code>version</code>, and make a visible change, such as a source-home label. Check <a href="advanced.html#compatibility">host compatibility</a>, test the oldest Ito version you support, and rerun the build block with the same <code>$stage</code> and <code>$repo_url</code>. Deploy the updated output and check the new package URL.</li>
             <li><strong>Test the update:</strong> leave the older repository-installed copy installed. Refresh <strong>Repositories</strong> in Ito, choose <strong>Update</strong>, then reopen the source and confirm your visible change. Removing and reinstalling only tests a clean install, not an update.</li>
           </ol>
-          <p>For community hosting, follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>. Next, see <a href="source-home.html">what you can build on the source home</a>.</p>
+          <p>Next, see <a href="source-home.html">what you can build on the source home</a>.</p>
         </section>
       </main>
     </div>
