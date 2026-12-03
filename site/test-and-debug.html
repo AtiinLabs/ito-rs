@@ -38,7 +38,7 @@
           <li><a href="#tests">What to test</a></li>
           <li><a href="#logs">Read plugin logs</a></li>
           <li><a href="#troubleshoot">Troubleshoot</a></li>
-          <li><a href="#publish">Publish an update</a></li>
+          <li><a href="#publish">Publish and update</a></li>
         </ol>
       </nav>
       <main id="content">
@@ -102,9 +102,30 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
           </dl>
         </section>
         <section id="publish" aria-labelledby="publish-title">
-          <h2 id="publish-title">Publish an update</h2>
-          <p>Keep the same manifest <code>id</code> and bump its <code>version</code> for repository updates; the community repository also asks you to bump the crate version. Check <a href="advanced.html#compatibility">host compatibility</a> and test the oldest Ito version you support.</p>
-          <p>Use the <a href="https://github.com/AtiinLabs/ito-pkg#5-create-a-local-repository">packer’s repository commands</a> to self-host, or follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>. Next, see <a href="source-home.html">what you can build on the source home</a>.</p>
+          <h2 id="publish-title">Publish and update</h2>
+          <p>From your plugin directory, set the final HTTPS URL, including any subpath and without a trailing slash. For example, a GitHub Pages project can use <code>https://you.github.io/plugins</code>. Keep the input archives separate from the generated site.</p>
+          <div class="command"><pre><code>repo_url=https://you.example/plugins
+stage=$(mktemp -d)</code></pre></div>
+          <p>Build the repository. Substitute your archive name if you aren’t using <code>first-plugin.ito</code>.</p>
+          <div class="command"><pre><code>ito-pkg pack --expect-abi 3 &amp;&amp;
+ito-pkg verify first-plugin.ito --expect-abi 3 &amp;&amp;
+mkdir -p "$stage/input" &amp;&amp;
+cp first-plugin.ito "$stage/input/" &amp;&amp;
+ito-pkg repo --input "$stage/input" --output "$stage/public" \
+  --url "$repo_url"</code></pre></div>
+          <p>Deploy the <em>contents</em> of <code>$stage/public/</code> to the HTTPS host. The index belongs at <code>$repo_url/index.json</code>; put <code>packages/</code> and any <code>icons/</code> beside it, not under an extra <code>public/</code> folder. If the host can’t deploy atomically, upload packages and icons before replacing the indexes. Keep prior versioned files available during rollout for clients with a cached index.</p>
+          <p>Fetch the public index, then download the package using its <code>download_url</code>. Replace <code>package_path</code> with the relative path in the index:</p>
+          <div class="command"><pre><code>curl -fsSL "$repo_url/index.json"
+package_path=packages/com.atiinlabs.first_plugin-v1.0.0.ito
+curl -fsSL "$repo_url/$package_path" -o "$stage/downloaded.ito" &amp;&amp;
+  cmp first-plugin.ito "$stage/downloaded.ito"</code></pre></div>
+          <p>No output from <code>cmp</code> means the download matches your archive. If the index has an <code>icon_url</code>, check that URL too.</p>
+          <ol>
+            <li><strong>Clean install:</strong> in Ito, go to <strong>Browse → Repositories → Add Repository</strong> and enter your HTTPS repository URL. Open it and install the plugin. Use a fresh Simulator if you already have an installed copy whose local data you want to keep.</li>
+            <li><strong>Publish an update:</strong> keep the same manifest <code>id</code>, bump its <code>version</code>, and make a visible change, such as a source-home label. A crate-version bump is also required for community submissions, not for self-hosted updates. Check <a href="advanced.html#compatibility">host compatibility</a>, test the oldest Ito version you support, and rerun the build block with the same <code>$stage</code> and <code>$repo_url</code>. Deploy the updated output and check the new package URL.</li>
+            <li><strong>Test the update:</strong> leave the older repository-installed copy installed. Refresh <strong>Repositories</strong> in Ito, choose <strong>Update</strong>, then reopen the source and confirm your visible change. Removing and reinstalling only tests a clean install, not an update.</li>
+          </ol>
+          <p>For community hosting, follow the <a href="https://github.com/ito-community/sources/blob/main/CONTRIBUTING.md">community submission guide</a>. Next, see <a href="source-home.html">what you can build on the source home</a>.</p>
         </section>
       </main>
     </div>

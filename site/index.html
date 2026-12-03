@@ -71,8 +71,8 @@ cd first-plugin</code></pre></div>
         </section>
         <section id="add-sample" aria-labelledby="sample-title">
           <h2 id="sample-title"><span>03</span> Add a working chapter</h2>
-          <p>The scaffold builds, but lists no titles. Copy the <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/first-plugin">working example</a> into your new project. Leave the scaffold’s Cargo files in place.</p>
-          <div class="command"><pre><code>example=https://raw.githubusercontent.com/AtiinLabs/ito-rs/master/examples/first-plugin
+          <p>The scaffold builds, but lists no titles. Copy the <a href="downloads/first-plugin/src/lib.rs">working example</a> into your new project. The downloads ship with this guide; leave the scaffold’s Cargo files in place.</p>
+          <div class="command"><pre><code>example=https://atiinlabs.github.io/ito-rs/downloads/first-plugin
 curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp; \
   curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp; \
   curl -fsSL "$example/page.png" -o page.png</code></pre></div>
@@ -101,10 +101,10 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         </section>
         <section id="anime" aria-labelledby="anime-title">
           <h2 id="anime-title">Try an anime plugin</h2>
-          <p>Start in a directory that doesn’t contain <code>first-anime</code>. Keep the generated Cargo files and copy the <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/first-anime">anime provider and manifest</a> into the new project.</p>
+          <p>Start in a directory that doesn’t contain <code>first-anime</code>. Keep the generated Cargo files and copy the <a href="downloads/first-anime/src/lib.rs">anime provider</a> and its manifest into the new project.</p>
           <div class="command"><pre><code>ito-pkg new first-anime --type anime &amp;&amp; (
   cd first-anime &amp;&amp;
-  example=https://raw.githubusercontent.com/AtiinLabs/ito-rs/master/examples/first-anime &amp;&amp;
+  example=https://atiinlabs.github.io/ito-rs/downloads/first-anime &amp;&amp;
   curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp;
   curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp;
   cargo test --locked &amp;&amp;
@@ -116,10 +116,10 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         </section>
         <section id="novel" aria-labelledby="novel-title">
           <h2 id="novel-title">Try a novel plugin</h2>
-          <p>Start in a directory that doesn’t contain <code>first-novel</code>. Keep the generated Cargo files and copy the <a href="https://github.com/AtiinLabs/ito-rs/tree/master/examples/first-novel">novel provider and manifest</a> into the new project.</p>
+          <p>Start in a directory that doesn’t contain <code>first-novel</code>. Keep the generated Cargo files and copy the <a href="downloads/first-novel/src/lib.rs">novel provider</a> and its manifest into the new project.</p>
           <div class="command"><pre><code>ito-pkg new first-novel --type novel &amp;&amp; (
   cd first-novel &amp;&amp;
-  example=https://raw.githubusercontent.com/AtiinLabs/ito-rs/master/examples/first-novel &amp;&amp;
+  example=https://atiinlabs.github.io/ito-rs/downloads/first-novel &amp;&amp;
   curl -fsSL "$example/src/lib.rs" -o src/lib.rs &amp;&amp;
   curl -fsSL "$example/manifest.json" -o manifest.json &amp;&amp;
   cargo test --locked &amp;&amp;

@@ -43,13 +43,25 @@ jobs:
               ito-pkg verify "$name.ito" --expect-abi 3
             )
           done
+      - name: Stage the docs and walkthrough downloads
+        run: |
+          site_root="$RUNNER_TEMP/plugin-docs-site"
+          mkdir -p "$site_root"
+          cp -R site/. "$site_root/"
+          for name in first-plugin first-anime first-novel; do
+            download="$site_root/downloads/$name"
+            mkdir -p "$download/src"
+            cp "examples/$name/src/lib.rs" "$download/src/"
+            cp "examples/$name/manifest.json" "$download/"
+          done
+          cp examples/first-plugin/page.png "$site_root/downloads/first-plugin/"
       - name: Test each walkthrough from a fresh scaffold
         run: |
           cd "$RUNNER_TEMP"
           for pair in manga:first-plugin anime:first-anime novel:first-novel; do
             kind="${pair%%:*}"
             name="${pair#*:}"
-            example="$GITHUB_WORKSPACE/examples/$name"
+            example="$RUNNER_TEMP/plugin-docs-site/downloads/$name"
             ito-pkg new "$name" --type "$kind"
             (
               cd "$name"
@@ -73,7 +85,7 @@ jobs:
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: ${{ runner.temp }}/plugin-docs-site
 
   deploy:
     name: Publish SDK documentation
