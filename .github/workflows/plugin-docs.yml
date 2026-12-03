@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  ITO_PKG_REV: e82bdacf56e100c451b9794f355a3b339eb84bf9
+  ITO_PKG_REV: a2e6af9f3dc93dfc13b31e729b84e933312e6d99
 
 jobs:
   check:
@@ -71,6 +71,8 @@ jobs:
                 cp "$example/page.png" .
               fi
               cargo test --locked
+              cargo fmt --check
+              cargo clippy --locked --all-targets -- -D warnings
               ito-pkg pack --expect-abi 3
               ito-pkg verify "$name.ito" --expect-abi 3
             )
