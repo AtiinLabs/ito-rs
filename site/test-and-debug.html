@@ -103,6 +103,15 @@ ito-pkg verify first-plugin.ito --expect-abi 3</code></pre></div>
         </section>
         <section id="publish" aria-labelledby="publish-title">
           <h2 id="publish-title">Publish and update</h2>
+          <h3 id="github-template">Publish with the GitHub template</h3>
+          <p>Use the <a href="https://github.com/AtiinLabs/ito-plugin-template">Ito Plugin Starter</a> to create a public repository with a working manga sample and preconfigured checks. The starter README covers scaffolding manga, anime, and novel sources, building <code>.ito</code> archives, and serving a feed locally.</p>
+          <ol>
+            <li>Click <strong>Use this template</strong>, then follow the starter README to try the sample and create your own plugin. Use your own manifest ID before publishing.</li>
+            <li>In your repository, open <strong>Settings → Pages</strong> and set the source to <strong>GitHub Actions</strong>.</li>
+            <li>After <strong>Check plugins</strong> passes on the default branch, run <strong>Actions → Publish repository</strong>. Copy the repository URL from the run summary and add it in Ito under <strong>Browse → Repositories → Add Repository</strong>.</li>
+          </ol>
+          <p>For an update, keep the manifest ID, bump the manifest version, and publish again. Leave the older copy installed, refresh the repository in Ito, and choose <strong>Update</strong>. Reopening the source should show your change.</p>
+          <h3 id="self-host">Use your own HTTPS host</h3>
           <p>From your plugin directory, set the final HTTPS URL, including any subpath and without a trailing slash. For example, a GitHub Pages project can use <code>https://you.github.io/plugins</code>. Keep the input archives separate from the generated site.</p>
           <div class="command"><pre><code>repo_url=https://you.example/plugins
 stage=$(mktemp -d)</code></pre></div>
