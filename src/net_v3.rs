@@ -137,16 +137,26 @@ impl RequestPolicyV3 {
         }
     }
 
-    /// Rejects profile and pacing fields that are not advertised by this first-slice host.
+    /// Validates fixed v3 limits; the host decides whether optional capabilities are supported.
     ///
     /// # Errors
-    /// Returns [`Error::Unsupported`] for unavailable request profiles, pacing, or hop limits.
+    /// Returns [`Error::Unsupported`] for invalid policy fields.
     pub fn validate(&self) -> Result<()> {
-        if self.fetch_kind != FetchKindV3::None
-            || self.initiator.is_some()
-            || self.referrer_policy != ReferrerPolicyV3::BrowserDefault
-            || self.pacing.is_some()
-            || self.max_redirects > MAX_REDIRECTS
+        if self.max_redirects > MAX_REDIRECTS
+            || self.allowance.transmissions > 6
+            || self.allowance.rate_limit_retries > 2
+            || self.allowance.challenge_recoveries > 1
+            || self
+                .initiator
+                .as_deref()
+                .is_some_and(|url| crate::cookies::validate_url(url).is_err())
+            || self.pacing.is_some_and(|p| {
+                !(1..=10).contains(&p.permits)
+                    || !(100..=60_000).contains(&p.window_ms)
+                    || p.min_gap_ms > 60_000
+                    || p.jitter_ms > 60_000
+                    || p.max_queue_wait_ms > 60_000
+            })
             || self.allowance.transmissions == 0
         {
             return Err(Error::Unsupported);
@@ -275,12 +285,7 @@ pub fn fetch_batch(requests: &[NetRequestV3]) -> Result<Vec<NetResponseV3>> {
     if requests.len() > MAX_BATCH {
         return Err(Error::Host("v3 batch exceeds host limit".to_string()));
     }
-    for request in requests {
-        if !request.request.method.eq_ignore_ascii_case("GET") || request.request.body.is_some() {
-            return Err(Error::Unsupported);
-        }
-        validate_request(&request.request, &request.policy)?;
-    }
+    validate_batch(requests)?;
     let request_bytes = postcard::to_allocvec(requests)?;
     let response_bytes = invoke(&request_bytes, true)?;
     let responses: Vec<NetResponseV3> = postcard::from_bytes(&response_bytes)?;
@@ -291,6 +296,28 @@ pub fn fetch_batch(requests: &[NetRequestV3]) -> Result<Vec<NetResponseV3>> {
         validate_response(response)?;
     }
     Ok(responses)
+}
+
+/// Longest total queue wait a batch may request, inside the host's 120 s network watchdog.
+const MAX_BATCH_QUEUE_WAIT_MS: u64 = 90_000;
+
+/// Checks every batch member and the summed queue wait before any host call.
+fn validate_batch(requests: &[NetRequestV3]) -> Result<()> {
+    let queue_wait: u64 = requests
+        .iter()
+        .filter_map(|r| r.policy.pacing)
+        .map(|p| u64::from(p.max_queue_wait_ms))
+        .sum();
+    if queue_wait > MAX_BATCH_QUEUE_WAIT_MS {
+        return Err(Error::Unsupported);
+    }
+    for request in requests {
+        if !request.request.method.eq_ignore_ascii_case("GET") || request.request.body.is_some() {
+            return Err(Error::Unsupported);
+        }
+        validate_request(&request.request, &request.policy)?;
+    }
+    Ok(())
 }
 
 /// Decodes a v3 response and enforces final-URL/failure consistency.
@@ -436,10 +463,10 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_profiles_and_invalid_redirect_limits_fail_closed() {
+    fn profiles_and_pacing_are_accepted_within_limits() {
         let mut policy = policy();
         policy.fetch_kind = FetchKindV3::Script;
-        assert!(policy.validate().is_err());
+        assert!(policy.validate().is_ok());
         policy.fetch_kind = FetchKindV3::None;
         policy.pacing = Some(PacingV3 {
             permits: 1,
@@ -448,10 +475,134 @@ mod tests {
             jitter_ms: 0,
             max_queue_wait_ms: 1_000,
         });
-        assert!(policy.validate().is_err());
+        assert!(policy.validate().is_ok());
         policy.pacing = None;
         policy.max_redirects = 11;
         assert!(policy.validate().is_err());
+    }
+
+    #[test]
+    fn fixed_policy_limits_and_batch_wait_are_enforced() {
+        let mut p = policy();
+        p.initiator = Some("https://example.test/path?token=secret".into());
+        p.referrer_policy = ReferrerPolicyV3::OriginOnly;
+        let pacing = PacingV3 {
+            permits: 10,
+            window_ms: 60_000,
+            min_gap_ms: 60_000,
+            jitter_ms: 60_000,
+            max_queue_wait_ms: 60_000,
+        };
+        p.pacing = Some(pacing);
+        p.validate().expect("boundary policy");
+        for bad in [
+            PacingV3 {
+                permits: 0,
+                ..pacing
+            },
+            PacingV3 {
+                permits: 11,
+                ..pacing
+            },
+            PacingV3 {
+                window_ms: 99,
+                ..pacing
+            },
+            PacingV3 {
+                window_ms: 60_001,
+                ..pacing
+            },
+            PacingV3 {
+                min_gap_ms: 60_001,
+                ..pacing
+            },
+            PacingV3 {
+                jitter_ms: 60_001,
+                ..pacing
+            },
+            PacingV3 {
+                max_queue_wait_ms: 60_001,
+                ..pacing
+            },
+        ] {
+            p.pacing = Some(bad);
+            assert!(p.validate().is_err(), "{bad:?}");
+        }
+        p.pacing = Some(pacing);
+        p.initiator = Some("http://example.test".into());
+        assert!(p.validate().is_err());
+        p.initiator = None;
+        for allowance in [
+            AllowanceV3 {
+                transmissions: 0,
+                rate_limit_retries: 0,
+                challenge_recoveries: 0,
+            },
+            AllowanceV3 {
+                transmissions: 7,
+                rate_limit_retries: 0,
+                challenge_recoveries: 0,
+            },
+            AllowanceV3 {
+                transmissions: 1,
+                rate_limit_retries: 3,
+                challenge_recoveries: 0,
+            },
+            AllowanceV3 {
+                transmissions: 1,
+                rate_limit_retries: 0,
+                challenge_recoveries: 2,
+            },
+        ] {
+            p.allowance = allowance;
+            assert!(p.validate().is_err());
+        }
+        p.allowance = policy().allowance;
+        let request = NetRequestV3::new(
+            NetRequest {
+                url: "https://example.test/".into(),
+                method: "GET".into(),
+                headers: HashMap::new(),
+                body: None,
+            },
+            p,
+        );
+        assert!(matches!(
+            validate_batch(&[request.clone(), request]),
+            Err(Error::Unsupported)
+        ));
+    }
+
+    #[test]
+    fn batch_queue_wait_sum_boundary_is_checked_before_host_call() {
+        let with_wait = |max_queue_wait_ms| {
+            let mut p = policy();
+            p.pacing = Some(PacingV3 {
+                permits: 1,
+                window_ms: 1_000,
+                min_gap_ms: 0,
+                jitter_ms: 0,
+                max_queue_wait_ms,
+            });
+            NetRequestV3::new(
+                NetRequest {
+                    url: "https://example.test/".into(),
+                    method: "GET".into(),
+                    headers: HashMap::new(),
+                    body: None,
+                },
+                p,
+            )
+        };
+        validate_batch(&[with_wait(45_000), with_wait(45_000)]).expect("sum at the limit");
+        assert!(matches!(
+            validate_batch(&[with_wait(45_000), with_wait(45_001)]),
+            Err(Error::Unsupported)
+        ));
+        assert!(matches!(
+            fetch_batch(&[with_wait(45_000), with_wait(45_001)]),
+            Err(Error::Unsupported)
+        ));
     }
 
     #[test]

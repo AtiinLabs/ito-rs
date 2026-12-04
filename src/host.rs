@@ -73,6 +73,30 @@ pub mod protected {
     }
 }
 
+pub mod cookies {
+    #[link(wasm_import_module = "ito:core/cookies")]
+    unsafe extern "C" {
+        /// Queries cookie presence using the v1 JSON protocol.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_cookies_call_v1")]
+        pub fn call_v1(ptr: i32, len: i32) -> i32;
+        /// Copies the pending bounded response.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_cookies_read_v1")]
+        pub fn read_v1(dest: i32, capacity: i32) -> i32;
+    }
+}
+
+pub mod verify {
+    #[link(wasm_import_module = "ito:core/verify")]
+    unsafe extern "C" {
+        /// Runs a verification operation using the v1 JSON protocol.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_verify_call_v1")]
+        pub fn call_v1(ptr: i32, len: i32) -> i32;
+        /// Copies the pending bounded response.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_verify_read_v1")]
+        pub fn read_v1(dest: i32, capacity: i32) -> i32;
+    }
+}
+
 /// Prints to the host's log. Off wasm (the SDK's own tests) there is no host, so nothing is printed.
 pub fn print(msg: &str) {
     #[cfg(target_arch = "wasm32")]

@@ -12,6 +12,7 @@
 
 pub mod catalog;
 pub mod controls;
+pub mod cookies;
 pub mod editions;
 
 #[doc(hidden)]
@@ -34,6 +35,7 @@ pub mod provider;
 pub mod script;
 #[doc(hidden)]
 pub mod settings_action;
+pub mod verification;
 pub mod webview;
 
 pub use error::{Error, Result};
