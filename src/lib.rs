@@ -28,7 +28,10 @@ pub mod html;
 pub mod image;
 pub mod models;
 pub mod net;
+pub mod net_v3;
+pub mod protected;
 pub mod provider;
+pub mod script;
 #[doc(hidden)]
 pub mod settings_action;
 pub mod webview;

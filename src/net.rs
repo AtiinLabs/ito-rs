@@ -124,6 +124,26 @@ impl Request {
     pub fn send_all(requests: &[Request]) -> Vec<Result<NetResponse>> {
         send_all_with(&HostTransport, requests)
     }
+
+    /// Sends this request with the v3 redirect policy and host-reported final URL.
+    ///
+    /// # Errors
+    /// Returns an SDK/host error, including unsupported profiles or invalid response framing.
+    pub fn send_profiled(
+        &self,
+        policy: crate::net_v3::RequestPolicyV3,
+    ) -> Result<crate::net_v3::NetResponseV3> {
+        crate::net_v3::fetch_parts(&self.req, &policy)
+    }
+
+    /// Converts this request into an owned v3 request for ordered batch submission.
+    #[must_use]
+    pub fn into_profiled(
+        self,
+        policy: crate::net_v3::RequestPolicyV3,
+    ) -> crate::net_v3::NetRequestV3 {
+        crate::net_v3::NetRequestV3::new(self.req, policy)
+    }
 }
 
 /// The most requests one `fetch_batch` host call carries. The host treats a larger batch as a
