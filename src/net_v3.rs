@@ -285,21 +285,7 @@ pub fn fetch_batch(requests: &[NetRequestV3]) -> Result<Vec<NetResponseV3>> {
     if requests.len() > MAX_BATCH {
         return Err(Error::Host("v3 batch exceeds host limit".to_string()));
     }
-    if requests
-        .iter()
-        .filter_map(|r| r.policy.pacing)
-        .map(|p| u64::from(p.max_queue_wait_ms))
-        .sum::<u64>()
-        > 90_000
-    {
-        return Err(Error::Unsupported);
-    }
-    for request in requests {
-        if !request.request.method.eq_ignore_ascii_case("GET") || request.request.body.is_some() {
-            return Err(Error::Unsupported);
-        }
-        validate_request(&request.request, &request.policy)?;
-    }
+    validate_batch(requests)?;
     let request_bytes = postcard::to_allocvec(requests)?;
     let response_bytes = invoke(&request_bytes, true)?;
     let responses: Vec<NetResponseV3> = postcard::from_bytes(&response_bytes)?;
@@ -310,6 +296,28 @@ pub fn fetch_batch(requests: &[NetRequestV3]) -> Result<Vec<NetResponseV3>> {
         validate_response(response)?;
     }
     Ok(responses)
+}
+
+/// Longest total queue wait a batch may request, inside the host's 120 s network watchdog.
+const MAX_BATCH_QUEUE_WAIT_MS: u64 = 90_000;
+
+/// Checks every batch member and the summed queue wait before any host call.
+fn validate_batch(requests: &[NetRequestV3]) -> Result<()> {
+    let queue_wait: u64 = requests
+        .iter()
+        .filter_map(|r| r.policy.pacing)
+        .map(|p| u64::from(p.max_queue_wait_ms))
+        .sum();
+    if queue_wait > MAX_BATCH_QUEUE_WAIT_MS {
+        return Err(Error::Unsupported);
+    }
+    for request in requests {
+        if !request.request.method.eq_ignore_ascii_case("GET") || request.request.body.is_some() {
+            return Err(Error::Unsupported);
+        }
+        validate_request(&request.request, &request.policy)?;
+    }
+    Ok(())
 }
 
 /// Decodes a v3 response and enforces final-URL/failure consistency.
@@ -560,7 +568,39 @@ mod tests {
             p,
         );
         assert!(matches!(
-            fetch_batch(&[request.clone(), request]),
+            validate_batch(&[request.clone(), request]),
+            Err(Error::Unsupported)
+        ));
+    }
+
+    #[test]
+    fn batch_queue_wait_sum_boundary_is_checked_before_host_call() {
+        let with_wait = |max_queue_wait_ms| {
+            let mut p = policy();
+            p.pacing = Some(PacingV3 {
+                permits: 1,
+                window_ms: 1_000,
+                min_gap_ms: 0,
+                jitter_ms: 0,
+                max_queue_wait_ms,
+            });
+            NetRequestV3::new(
+                NetRequest {
+                    url: "https://example.test/".into(),
+                    method: "GET".into(),
+                    headers: HashMap::new(),
+                    body: None,
+                },
+                p,
+            )
+        };
+        validate_batch(&[with_wait(45_000), with_wait(45_000)]).expect("sum at the limit");
+        assert!(matches!(
+            validate_batch(&[with_wait(45_000), with_wait(45_001)]),
+            Err(Error::Unsupported)
+        ));
+        assert!(matches!(
+            fetch_batch(&[with_wait(45_000), with_wait(45_001)]),
             Err(Error::Unsupported)
         ));
     }

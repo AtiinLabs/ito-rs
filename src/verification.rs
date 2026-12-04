@@ -41,6 +41,7 @@ impl fmt::Debug for Token {
 }
 /// A newer publication or exclusive verification ownership.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum Access {
     Verified(Generation),
     Lease(Lease),
@@ -67,10 +68,10 @@ pub struct TurnstileRequest {
     pub challenge_url: String,
     /// Cloudflare Turnstile site key.
     pub site_key: String,
-    /// Optional widget action, at most 32 characters.
+    /// Optional widget action: at most 32 bytes of `[A-Za-z0-9_-]`.
     #[serde(deserialize_with = "nullable")]
     pub action: Option<String>,
-    /// Optional widget custom data, at most 128 characters.
+    /// Optional widget custom data: at most 255 bytes of `[A-Za-z0-9_-]`.
     #[serde(deserialize_with = "nullable")]
     pub cdata: Option<String>,
 }
@@ -113,6 +114,7 @@ pub struct Receipt {
 /// Explicit failures establish the fixed verification cooldown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum FailReason {
     ChallengeUnparseable,
     VerifyRejected,
@@ -123,9 +125,17 @@ pub enum FailReason {
 fn nullable<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
     Option::<String>::deserialize(d)
 }
+/// Cloudflare's documented widget `action`/`cData` grammar: `[A-Za-z0-9_-]` up to `max` bytes.
+fn widget_text(value: &str, max: usize) -> bool {
+    value.len() <= max
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+}
 /// Frozen operation-specific verification requests.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
 pub enum VerificationRequestV1 {
     Status {
         v: u8,
@@ -172,6 +182,7 @@ fn persisted<'de, D: Deserializer<'de>>(d: D) -> Result<Option<bool>, D::Error> 
 /// Frozen verification success values.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
 pub enum VerificationValueV1 {
     Status {
         #[serde(deserialize_with = "nullable")]
@@ -239,8 +250,8 @@ pub fn encode_request(request: &VerificationRequestV1) -> Result<Vec<u8>, Protec
                 || !site_key
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
-                || action.as_ref().is_some_and(|v| v.chars().count() > 32)
-                || cdata.as_ref().is_some_and(|v| v.chars().count() > 128)
+                || action.as_deref().is_some_and(|v| !widget_text(v, 32))
+                || cdata.as_deref().is_some_and(|v| !widget_text(v, 255))
             {
                 return Err(invalid());
             }
@@ -636,6 +647,23 @@ mod additional_fixtures {
             *action = Some("x".repeat(33));
         }
         assert!(encode_request(&request).is_err());
+        for (action, cdata, ok) in [
+            (Some("a".repeat(32)), Some("c".repeat(255)), true),
+            (Some("a".repeat(32)), Some("c".repeat(256)), false),
+            (Some("a b".into()), None, false),
+            (None, Some("data/slash".into()), false),
+            (Some("é".into()), None, false),
+        ] {
+            let candidate = VerificationRequestV1::SolveTurnstile {
+                v: 1,
+                lease: id.into(),
+                challenge_url: "https://example.test/challenge".into(),
+                site_key: "key".into(),
+                action,
+                cdata,
+            };
+            assert_eq!(encode_request(&candidate).is_ok(), ok, "{candidate:?}");
+        }
         for value in [
             r#"{"kind":"verified","generation":"0123456789abcdef0123456789abcdef","persisted":null}"#,
             r#"{"kind":"verified","generation":"bad"}"#,

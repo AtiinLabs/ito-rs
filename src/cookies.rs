@@ -9,6 +9,7 @@ use std::fmt;
 /// Frozen presence query.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
 pub enum CookieRequestV1 {
     /// Checks request-matching cookie presence.
     Contains { v: u8, url: String, name: String },
@@ -21,6 +22,7 @@ impl fmt::Debug for CookieRequestV1 {
 /// Frozen presence result without cookie content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
 pub enum CookieValueV1 {
     /// Whether a cookie matches the request.
     CookiePresence { present: bool },
