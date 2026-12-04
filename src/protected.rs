@@ -11,6 +11,18 @@ pub const MAX_PAYLOAD_BYTES: usize = 8 * 1024;
 /// Maximum lifetime for an acquired lease.
 pub const MAX_LEASE_MS: u64 = 120_000;
 
+/// Optional host features; import registration alone does not advertise support.
+pub mod features {
+    /// Cookie-presence queries.
+    pub const COOKIE_QUERY_V1: &str = "cookie_query_v1";
+    /// Foreground verification leases.
+    pub const VERIFICATION_V1: &str = "verification_v1";
+    /// Host request scheduling.
+    pub const PACING_V1: &str = "pacing_v1";
+    /// Browser request-profile synthesis.
+    pub const REQUEST_PROFILE_V1: &str = "request_profile_v1";
+}
+
 /// A stable protected-source failure code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -30,6 +42,17 @@ pub enum ProtectedErrorCode {
     LeaseReentrant,
     CandidateInvalid,
     BuildTooOld,
+    SiteNotPermitted,
+    CookieStoreUnavailable,
+    ForegroundRequired,
+    VerificationCooldown,
+    CookieRequirementUnmet,
+    InteractionDismissed,
+    SolveTimeout,
+    SolveFailed,
+    RendererCrashed,
+    NavigationRefused,
+    VerificationUnavailablePinned,
     #[serde(skip)]
     UnknownProtocol,
 }
@@ -54,6 +77,14 @@ impl ProtectedError {
     pub const fn cooldown(retry_after_ms: u64) -> Self {
         Self {
             code: ProtectedErrorCode::CacheCooldown,
+            retry_after_ms: Some(retry_after_ms),
+        }
+    }
+    /// Creates a verification cooldown carrying its retry delay.
+    #[must_use]
+    pub const fn verification_cooldown(retry_after_ms: u64) -> Self {
+        Self {
+            code: ProtectedErrorCode::VerificationCooldown,
             retry_after_ms: Some(retry_after_ms),
         }
     }
@@ -667,13 +698,13 @@ where
     )
 }
 
-fn invalid() -> ProtectedError {
+pub(crate) fn invalid() -> ProtectedError {
     ProtectedError::new(ProtectedErrorCode::InvalidRequest)
 }
-fn unknown() -> ProtectedError {
+pub(crate) fn unknown() -> ProtectedError {
     ProtectedError::new(ProtectedErrorCode::UnknownProtocol)
 }
-fn validate_site(site: &str) -> Result<(), ProtectedError> {
+pub(crate) fn validate_site(site: &str) -> Result<(), ProtectedError> {
     let Some(authority) = site.strip_prefix("https://") else {
         return Err(invalid());
     };
@@ -692,7 +723,7 @@ fn validate_site(site: &str) -> Result<(), ProtectedError> {
     }
     Ok(())
 }
-fn validate_id(id: &str) -> Result<(), ProtectedError> {
+pub(crate) fn validate_id(id: &str) -> Result<(), ProtectedError> {
     if id.len() != 32
         || !id
             .bytes()
