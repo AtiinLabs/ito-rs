@@ -9,11 +9,26 @@
 //! with [`Error::Unsupported`] unless implemented. Sources that can list every alternative upload
 //! of a chapter, page by page, may implement the optional `get_chapter_editions` export (see
 //! [`editions`]); it adds no ABI version.
+//!
+//! SDK 0.14 adds optional [`sync`], [`actions`], [`pages`] and [`site`] APIs for Ito 1.9.
+//! Opt in using a provider's `FEATURES` constant ([`features::Features`]); the emitted
+//! `ito_features` export is statically readable. New calls use bounded versioned JSON
+//! ([`wire`]), ignoring unknown fields and preserving unknown enum variants as `Unknown`.
+//! Existing provider implementations default to no features and Unsupported platform calls.
+//! [`clock`] imports the host's wall clock only when used. Set the plugin's minimum app
+//! version to 1.9.0 when advertising platform features or using the clock; ABI stays 3.
 
+pub mod actions;
 pub mod catalog;
+pub mod clock;
 pub mod controls;
 pub mod cookies;
 pub mod editions;
+pub mod features;
+pub mod pages;
+pub mod site;
+pub mod sync;
+pub mod wire;
 
 #[doc(hidden)]
 pub mod completion;
