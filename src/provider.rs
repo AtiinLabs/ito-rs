@@ -37,8 +37,101 @@ use crate::models::{
 use crate::{Error, Result};
 use std::marker::PhantomData;
 
+macro_rules! platform_defaults {
+    () => {
+        /// Optional platform capabilities. Export presence alone never advertises support.
+        const FEATURES: crate::features::Features = crate::features::Features::NONE;
+        /// Pure user-origin declaration; must not perform network requests.
+        fn get_site_declaration() -> Result<crate::site::SiteDeclaration> {
+            Err(Error::Unsupported)
+        }
+        /// Pure declaration of supported sync directions, topics and scopes.
+        fn get_sync_info() -> Result<crate::sync::SyncInfo> {
+            Err(Error::Unsupported)
+        }
+        /// Applies idempotent desired-state events; acknowledge only remote success.
+        fn sync_push(
+            _request: crate::sync::SyncPushRequest,
+        ) -> Result<crate::sync::SyncPushResponse> {
+            Err(Error::Unsupported)
+        }
+        /// Returns remote state. Optional fields mean unknown, never false.
+        fn sync_pull(
+            _request: crate::sync::SyncPullRequest,
+        ) -> Result<crate::sync::SyncPullResponse> {
+            Err(Error::Unsupported)
+        }
+        /// Lists remote categories without creating or mapping host categories.
+        fn sync_categories() -> Result<Vec<crate::sync::RemoteCategory>> {
+            Err(Error::Unsupported)
+        }
+        /// Declares actions for a target. Omitted risk defaults to state-changing.
+        fn get_actions(
+            _query: crate::actions::ActionsQuery,
+        ) -> Result<Vec<crate::actions::ActionDescriptor>> {
+            Err(Error::Unsupported)
+        }
+        /// Executes an explicitly selected action; never report success without acknowledgement.
+        fn run_action(
+            _request: crate::actions::ActionRequest,
+        ) -> Result<crate::actions::ActionResult> {
+            Err(Error::Unsupported)
+        }
+        /// Lists management entry points.
+        fn get_management() -> Result<crate::pages::ManagementIndex> {
+            Err(Error::Unsupported)
+        }
+        /// Returns one bounded host-rendered management page.
+        fn get_page(_request: crate::pages::PageRequest) -> Result<crate::pages::ManagementPage> {
+            Err(Error::Unsupported)
+        }
+    };
+}
+
+macro_rules! platform_forward {
+    () => {
+        const FEATURES: crate::features::Features = T::FEATURES;
+        fn get_site_declaration() -> Result<crate::site::SiteDeclaration> {
+            T::get_site_declaration()
+        }
+        fn get_sync_info() -> Result<crate::sync::SyncInfo> {
+            T::get_sync_info()
+        }
+        fn sync_push(
+            request: crate::sync::SyncPushRequest,
+        ) -> Result<crate::sync::SyncPushResponse> {
+            T::sync_push(request)
+        }
+        fn sync_pull(
+            request: crate::sync::SyncPullRequest,
+        ) -> Result<crate::sync::SyncPullResponse> {
+            T::sync_pull(request)
+        }
+        fn sync_categories() -> Result<Vec<crate::sync::RemoteCategory>> {
+            T::sync_categories()
+        }
+        fn get_actions(
+            query: crate::actions::ActionsQuery,
+        ) -> Result<Vec<crate::actions::ActionDescriptor>> {
+            T::get_actions(query)
+        }
+        fn run_action(
+            request: crate::actions::ActionRequest,
+        ) -> Result<crate::actions::ActionResult> {
+            T::run_action(request)
+        }
+        fn get_management() -> Result<crate::pages::ManagementIndex> {
+            T::get_management()
+        }
+        fn get_page(request: crate::pages::PageRequest) -> Result<crate::pages::ManagementPage> {
+            T::get_page(request)
+        }
+    };
+}
+
 /// A source serving one or more kinds of media.
 pub trait SourceProvider {
+    platform_defaults!();
     /// The kinds this source serves; must not be empty. Hosts only ask for these kinds.
     const KINDS: &'static [MediaKind];
 
@@ -162,6 +255,7 @@ pub trait SourceProvider {
 }
 
 pub trait MangaProvider {
+    platform_defaults!();
     fn get_home() -> Result<HomeLayout> {
         Ok(HomeLayout {
             components: Vec::new(),
@@ -269,6 +363,7 @@ pub trait MangaProvider {
 }
 
 pub trait AnimeProvider {
+    platform_defaults!();
     fn get_home() -> Result<HomeLayout> {
         Ok(HomeLayout {
             components: Vec::new(),
@@ -352,6 +447,7 @@ pub trait AnimeProvider {
 }
 
 pub trait NovelProvider {
+    platform_defaults!();
     fn get_home() -> Result<HomeLayout> {
         Ok(HomeLayout {
             components: Vec::new(),
@@ -455,6 +551,7 @@ fn empty_page() -> MediaPageResult {
 pub struct MangaSource<T>(PhantomData<fn() -> T>);
 
 impl<T: MangaProvider> SourceProvider for MangaSource<T> {
+    platform_forward!();
     const KINDS: &'static [MediaKind] = &[MediaKind::Manga];
 
     fn get_home() -> Result<HomeLayout> {
@@ -577,6 +674,7 @@ impl<T: MangaProvider> SourceProvider for MangaSource<T> {
 pub struct AnimeSource<T>(PhantomData<fn() -> T>);
 
 impl<T: AnimeProvider> SourceProvider for AnimeSource<T> {
+    platform_forward!();
     const KINDS: &'static [MediaKind] = &[MediaKind::Anime];
 
     fn get_home() -> Result<HomeLayout> {
@@ -683,6 +781,7 @@ impl<T: AnimeProvider> SourceProvider for AnimeSource<T> {
 pub struct NovelSource<T>(PhantomData<fn() -> T>);
 
 impl<T: NovelProvider> SourceProvider for NovelSource<T> {
+    platform_forward!();
     const KINDS: &'static [MediaKind] = &[MediaKind::Novel];
 
     fn get_home() -> Result<HomeLayout> {
@@ -827,6 +926,7 @@ macro_rules! export_plugin {
         $crate::__export_image_requests!($type, $crate::provider::SourceProvider);
         $crate::__export_settings_actions!($type, $crate::provider::SourceProvider);
         $crate::__export_controls!($type, $crate::provider::SourceProvider);
+        $crate::__export_platform!($type);
 
         #[unsafe(no_mangle)]
         pub extern "C" fn ito_supported_kinds() -> u32 {
