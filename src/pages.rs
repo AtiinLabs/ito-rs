@@ -98,6 +98,17 @@ pub enum Navigation {
     Entry { entry: EntryRef },
     /// ExternalLink representation.
     ExternalLink { url: String },
+    /// Opens a simple path relative to the currently consented server's full base URL.
+    ///
+    /// Empty means the server's base-path home. Otherwise use slash-separated ASCII
+    /// unreserved segments, optionally ending in one slash; no leading slash, empty
+    /// segment, `.` or `..` segment, URL escapes, query or fragment is permitted.
+    /// The UTF-8 byte limit is 2048.
+    ///
+    /// The host must recheck current server/account consent and scope before opening,
+    /// resolve the approved base as a directory, and confirm opening in the system
+    /// browser. This does not grant authenticated networking or prove login success.
+    ServerLink { relative_path: String },
     /// A future variant which must not be interpreted as success.
     #[serde(other)]
     Unknown,
@@ -371,6 +382,9 @@ impl Envelope for ManagementPage {
                                 return Err("url.invalid");
                             }
                         }
+                        Navigation::ServerLink { relative_path } => {
+                            validate_server_relative_path(relative_path)?;
+                        }
                         Navigation::Unknown => {}
                     }
                 }
@@ -378,4 +392,25 @@ impl Envelope for ManagementPage {
         }
         Ok(())
     }
+}
+
+fn validate_server_relative_path(relative_path: &str) -> Check {
+    if relative_path.len() > 2048 {
+        return Err("server_link.invalid");
+    }
+    if relative_path.is_empty() {
+        return Ok(());
+    }
+    let path = relative_path.strip_suffix('/').unwrap_or(relative_path);
+    if path.split('/').any(|segment| {
+        segment.is_empty()
+            || segment == "."
+            || segment == ".."
+            || !segment
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._~-".contains(&b))
+    }) {
+        return Err("server_link.invalid");
+    }
+    Ok(())
 }
