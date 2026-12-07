@@ -41,7 +41,12 @@ macro_rules! platform_defaults {
     () => {
         /// Optional platform capabilities. Export presence alone never advertises support.
         const FEATURES: crate::features::Features = crate::features::Features::NONE;
-        /// Pure user-origin declaration; must not perform network requests.
+        /// Pure declaration of editable or fixed-manifest server metadata; no network requests.
+        ///
+        /// Hosts may discover it for sync, actions or pages even without `user_origin`.
+        /// Static plugins return `manifest_origin` metadata and no `user_origin`; the fixed
+        /// full base URL comes exclusively from the installed manifest. Unsupported permits
+        /// a restrictive host default for static plugins only; dynamic authority fails closed.
         fn get_site_declaration() -> Result<crate::site::SiteDeclaration> {
             Err(Error::Unsupported)
         }
