@@ -141,7 +141,11 @@ pub fn __media_kind(value: i32) -> Result<MediaKind> {
 /// A host's search kind: -1 for every kind the source serves.
 #[doc(hidden)]
 pub fn __search_kind(value: i32) -> Result<Option<MediaKind>> {
-    if value == -1 { Ok(None) } else { __media_kind(value).map(Some) }
+    if value == -1 {
+        Ok(None)
+    } else {
+        __media_kind(value).map(Some)
+    }
 }
 
 #[doc(hidden)]
@@ -157,7 +161,11 @@ pub fn __search<T: SourceProvider>(
     filters: &[u8],
 ) -> Result<MediaPageResult> {
     let kind = __search_kind(kind)?;
-    let filters = if filters.is_empty() { Vec::new() } else { __decode(filters)? };
+    let filters = if filters.is_empty() {
+        Vec::new()
+    } else {
+        __decode(filters)?
+    };
     T::search(__text(query).as_ref(), page, kind, filters)
 }
 
@@ -190,8 +198,16 @@ pub fn __episode_videos<T: SourceProvider>(anime: &[u8], episode: &[u8]) -> Resu
 }
 
 #[doc(hidden)]
-pub fn __mark_completed<T: SourceProvider>(kind: i32, media_key: &[u8], unit_key: &[u8]) -> Result<()> {
-    T::mark_completed(__media_kind(kind)?, __text(media_key).as_ref(), __text(unit_key).as_ref())
+pub fn __mark_completed<T: SourceProvider>(
+    kind: i32,
+    media_key: &[u8],
+    unit_key: &[u8],
+) -> Result<()> {
+    T::mark_completed(
+        __media_kind(kind)?,
+        __text(media_key).as_ref(),
+        __text(unit_key).as_ref(),
+    )
 }
 
 /// Decodes and checks a `get_chapter_editions` request, strips the entry's chapters and catalog,
@@ -218,13 +234,203 @@ pub fn __chapter_editions<T: SourceProvider>(bytes: &[u8]) -> Result<Vec<u8>> {
     crate::editions::__encode_page("get_chapter_editions", &page, limit)
 }
 
+/// Encodes and packs a bounded versioned platform response.
+#[doc(hidden)]
+pub fn __platform_pack<T: serde::Serialize + crate::wire::Envelope>(
+    export: &str,
+    result: Result<T>,
+    max: usize,
+) -> i64 {
+    crate::image::__pack_encoded(
+        export,
+        result.and_then(|value| crate::wire::encode(export, &value, max)),
+    )
+}
+
+/// Dispatches a push and rejects duplicate or foreign acknowledgement ids.
+#[doc(hidden)]
+pub fn __sync_push<T: SourceProvider>(bytes: &[u8]) -> Result<crate::sync::SyncPushResponse> {
+    let request: crate::sync::SyncPushRequest =
+        crate::wire::decode("sync_push_v1", bytes, crate::wire::MAX_BYTES)?;
+    let ids: std::collections::BTreeSet<_> = request.events.iter().map(|event| event.id).collect();
+    let response = T::sync_push(request)?;
+    if response
+        .results
+        .iter()
+        .any(|result| !ids.contains(&result.id))
+    {
+        return Err(crate::wire::violation("sync_push_v1", "unknown.id"));
+    }
+    // Missing ids remain missing: the host assigns error(other) to those rows rather than
+    // claiming an acknowledgement which the provider did not give.
+    Ok(response)
+}
+
+/// Dispatches actions with defense-in-depth confirmation based on current declarations.
+#[doc(hidden)]
+pub fn __run_action<T: SourceProvider>(bytes: &[u8]) -> Result<crate::actions::ActionResult> {
+    use crate::actions::{ActionRisk, ActionTarget, ActionsQuery};
+    let request: crate::actions::ActionRequest =
+        crate::wire::decode("run_action_v1", bytes, crate::wire::MAX_BYTES)?;
+    if !request.confirmed {
+        let query = ActionsQuery {
+            v: 1,
+            target: request.target.clone(),
+            in_library: None,
+            category_ids: None,
+        };
+        let mut actions = match T::get_actions(query) {
+            Ok(actions) => actions,
+            Err(Error::Unsupported) => Vec::new(),
+            Err(error) => return Err(error),
+        };
+        match &request.target {
+            ActionTarget::Page { page_id, params }
+            | ActionTarget::Row {
+                page_id, params, ..
+            } if !actions.iter().any(|action| action.id == request.action_id) => {
+                let page = T::get_page(crate::pages::PageRequest {
+                    v: 1,
+                    now_ms: request.now_ms,
+                    page_id: page_id.clone(),
+                    params: params.clone(),
+                    cursor: None,
+                    query: None,
+                    filters: Default::default(),
+                    limit: 100,
+                })?;
+                match &request.target {
+                    ActionTarget::Row { row_id, .. } => {
+                        for section in page.sections {
+                            for row in section.rows {
+                                if row.id == *row_id {
+                                    actions.extend(row.actions);
+                                }
+                            }
+                        }
+                    }
+                    _ => {
+                        actions.extend(page.actions);
+                        for section in page.sections {
+                            actions.extend(section.actions);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        let mut matches = actions
+            .iter()
+            .filter(|action| action.id == request.action_id);
+        let safe = matches
+            .next()
+            .is_some_and(|action| action.enabled && action.risk == ActionRisk::Safe)
+            && matches.next().is_none();
+        if !safe {
+            return Err(crate::wire::violation(
+                "run_action_v1",
+                "action.unconfirmed",
+            ));
+        }
+    }
+    T::run_action(request)
+}
+
+/// Emits the additive platform exports for one source provider.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __export_platform {
+    ($type:ty) => {
+        #[unsafe(no_mangle)]
+        pub extern "C" fn ito_features() -> i32 {
+            const BITS: u32 = <$type as $crate::provider::SourceProvider>::FEATURES.bits();
+            BITS as i32
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn get_site_declaration_v1() -> i64 {
+            $crate::export::__platform_pack(
+                "get_site_declaration_v1",
+                <$type as $crate::provider::SourceProvider>::get_site_declaration(),
+                $crate::wire::MAX_BYTES,
+            )
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn get_sync_info_v1() -> i64 {
+            $crate::export::__platform_pack(
+                "get_sync_info_v1",
+                <$type as $crate::provider::SourceProvider>::get_sync_info(),
+                $crate::wire::MAX_BYTES,
+            )
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn sync_categories_v1() -> i64 {
+            let result = <$type as $crate::provider::SourceProvider>::sync_categories()
+                .map(|categories| $crate::sync::SyncCategoriesResponse { v: 1, categories });
+            $crate::export::__platform_pack("sync_categories_v1", result, $crate::wire::MAX_BYTES)
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn get_management_v1() -> i64 {
+            $crate::export::__platform_pack(
+                "get_management_v1",
+                <$type as $crate::provider::SourceProvider>::get_management(),
+                $crate::wire::MAX_BYTES,
+            )
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn sync_push_v1(ptr: i32, len: i32) -> i64 {
+            // SAFETY: the host owns a readable argument buffer for this call.
+            let bytes = unsafe { $crate::export::__bytes(ptr, len) };
+            $crate::export::__platform_pack(
+                "sync_push_v1",
+                $crate::export::__sync_push::<$type>(bytes),
+                $crate::wire::MAX_BYTES,
+            )
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn sync_pull_v1(ptr: i32, len: i32) -> i64 {
+            // SAFETY: the host owns a readable argument buffer for this call.
+            let bytes = unsafe { $crate::export::__bytes(ptr, len) };
+            let result = $crate::wire::decode("sync_pull_v1", bytes, $crate::wire::MAX_BYTES)
+                .and_then(<$type as $crate::provider::SourceProvider>::sync_pull);
+            $crate::export::__platform_pack("sync_pull_v1", result, $crate::wire::MAX_PULL_BYTES)
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn get_actions_v1(ptr: i32, len: i32) -> i64 {
+            // SAFETY: the host owns a readable argument buffer for this call.
+            let bytes = unsafe { $crate::export::__bytes(ptr, len) };
+            let result = $crate::wire::decode("get_actions_v1", bytes, $crate::wire::MAX_BYTES)
+                .and_then(<$type as $crate::provider::SourceProvider>::get_actions)
+                .map(|actions| $crate::actions::ActionsResponse { v: 1, actions });
+            $crate::export::__platform_pack("get_actions_v1", result, $crate::wire::MAX_BYTES)
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn run_action_v1(ptr: i32, len: i32) -> i64 {
+            // SAFETY: the host owns a readable argument buffer for this call.
+            let bytes = unsafe { $crate::export::__bytes(ptr, len) };
+            $crate::export::__platform_pack(
+                "run_action_v1",
+                $crate::export::__run_action::<$type>(bytes),
+                $crate::wire::MAX_BYTES,
+            )
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn get_page_v1(ptr: i32, len: i32) -> i64 {
+            // SAFETY: the host owns a readable argument buffer for this call.
+            let bytes = unsafe { $crate::export::__bytes(ptr, len) };
+            let result = $crate::wire::decode("get_page_v1", bytes, $crate::wire::MAX_BYTES)
+                .and_then(<$type as $crate::provider::SourceProvider>::get_page);
+            $crate::export::__platform_pack("get_page_v1", result, $crate::wire::MAX_BYTES)
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::error::{ErrorCategory, ErrorReport};
     use crate::models::{
-        manga::{ContentRating, Manga, Status, Viewer},
         ContentKind, FilterItem, Listing,
+        manga::{ContentRating, Manga, Status, Viewer},
     };
     use std::cell::RefCell;
 
@@ -247,26 +453,50 @@ mod tests {
         const KINDS: &'static [MediaKind] = &[MediaKind::Manga, MediaKind::Anime, MediaKind::Novel];
 
         fn get_listing(listing: Listing, page: i32) -> Result<MediaPageResult> {
-            SEEN.with(|seen| seen.borrow_mut().push(format!("listing {} {page}", listing.id)));
-            Ok(MediaPageResult { entries: Vec::new(), has_next_page: false })
+            SEEN.with(|seen| {
+                seen.borrow_mut()
+                    .push(format!("listing {} {page}", listing.id))
+            });
+            Ok(MediaPageResult {
+                entries: Vec::new(),
+                has_next_page: false,
+            })
         }
 
-        fn search(query: &str, _page: i32, kind: Option<MediaKind>, _filters: Vec<FilterItem>) -> Result<MediaPageResult> {
+        fn search(
+            query: &str,
+            _page: i32,
+            kind: Option<MediaKind>,
+            _filters: Vec<FilterItem>,
+        ) -> Result<MediaPageResult> {
             SEEN.with(|seen| seen.borrow_mut().push(format!("search {query} {kind:?}")));
-            Ok(MediaPageResult { entries: Vec::new(), has_next_page: false })
+            Ok(MediaPageResult {
+                entries: Vec::new(),
+                has_next_page: false,
+            })
         }
 
-        fn get_media_update(entry: MediaEntry, _needs_details: bool, _needs_units: bool) -> Result<MediaEntry> {
+        fn get_media_update(
+            entry: MediaEntry,
+            _needs_details: bool,
+            _needs_units: bool,
+        ) -> Result<MediaEntry> {
             Ok(entry)
         }
 
         fn get_chapter_pages(entry: MediaEntry, chapter: Chapter) -> Result<Vec<Page>> {
-            SEEN.with(|seen| seen.borrow_mut().push(format!("pages {} {:?}", entry.key(), chapter.kind)));
+            SEEN.with(|seen| {
+                seen.borrow_mut()
+                    .push(format!("pages {} {:?}", entry.key(), chapter.kind))
+            });
             Ok(Vec::new())
         }
 
         fn mark_completed(kind: MediaKind, media_key: &str, unit_key: &str) -> Result<()> {
-            SEEN.with(|seen| seen.borrow_mut().push(format!("completed {kind:?} {media_key} {unit_key}")));
+            SEEN.with(|seen| {
+                seen.borrow_mut()
+                    .push(format!("completed {kind:?} {media_key} {unit_key}"))
+            });
             Ok(())
         }
     }
@@ -294,9 +524,18 @@ mod tests {
 
     #[test]
     fn host_kind_arguments_use_the_wire_values() {
-        assert_eq!(__media_kind(MediaKind::Manga as i32).unwrap(), MediaKind::Manga);
-        assert_eq!(__media_kind(MediaKind::Anime as i32).unwrap(), MediaKind::Anime);
-        assert_eq!(__media_kind(MediaKind::Novel as i32).unwrap(), MediaKind::Novel);
+        assert_eq!(
+            __media_kind(MediaKind::Manga as i32).unwrap(),
+            MediaKind::Manga
+        );
+        assert_eq!(
+            __media_kind(MediaKind::Anime as i32).unwrap(),
+            MediaKind::Anime
+        );
+        assert_eq!(
+            __media_kind(MediaKind::Novel as i32).unwrap(),
+            MediaKind::Novel
+        );
         assert!(matches!(__media_kind(3), Err(Error::Host(_))));
         assert!(matches!(__media_kind(-1), Err(Error::Host(_))));
         assert_eq!(__search_kind(-1).unwrap(), None);
@@ -314,12 +553,25 @@ mod tests {
     fn exports_pass_decoded_arguments_through() {
         __search::<Everything>(b"q", 1, -1, &[]).unwrap();
         __search::<Everything>("七".as_bytes(), 1, MediaKind::Novel as i32, &[]).unwrap();
-        let listing = postcard::to_allocvec(&Listing { id: "top".into(), name: "Top".into(), kind: 0 }).unwrap();
+        let listing = postcard::to_allocvec(&Listing {
+            id: "top".into(),
+            name: "Top".into(),
+            kind: 0,
+        })
+        .unwrap();
         __listing::<Everything>(&listing, 3).unwrap();
         let entry = postcard::to_allocvec(&manga()).unwrap();
         let chapter = postcard::to_allocvec(&Chapter::new("c", ContentKind::Text)).unwrap();
         __chapter_pages::<Everything>(&entry, &chapter).unwrap();
-        assert_eq!(seen(), ["search q None", "search 七 Some(Novel)", "listing top 3", "pages s Text"]);
+        assert_eq!(
+            seen(),
+            [
+                "search q None",
+                "search 七 Some(Novel)",
+                "listing top 3",
+                "pages s Text"
+            ]
+        );
 
         assert_eq!(mark_completed(MediaKind::Anime as i32, 0, 0, 0, 0), 1);
         assert_eq!(seen(), ["completed Anime  "]);
@@ -331,7 +583,10 @@ mod tests {
         let entry = postcard::to_allocvec(&manga()).unwrap();
         let legacy_chapter = [1, b'c', 0, 0, 0, 0, 0, 0, 0, 0, 0];
         let failure = __chapter_pages::<Everything>(&entry, &legacy_chapter).unwrap_err();
-        assert_eq!(crate::image::__pack_result::<Vec<Page>>("get_chapter_pages", Err(failure)), 0);
+        assert_eq!(
+            crate::image::__pack_result::<Vec<Page>>("get_chapter_pages", Err(failure)),
+            0
+        );
         assert_eq!(last_report().unwrap().category, ErrorCategory::Other);
         assert!(last_report().is_none());
 
@@ -339,7 +594,10 @@ mod tests {
         assert_eq!(last_report().unwrap().category, ErrorCategory::Other);
         assert_eq!(search(0, 0, 1, 7, 0, 0), 0);
         assert_eq!(last_report().unwrap().category, ErrorCategory::Other);
-        assert!(seen().is_empty(), "a rejected argument must not reach the plugin");
+        assert!(
+            seen().is_empty(),
+            "a rejected argument must not reach the plugin"
+        );
     }
 
     #[test]
@@ -370,7 +628,10 @@ mod tests {
         })
         .unwrap();
         let unsupported = __episode_videos::<Everything>(&anime, &episode).unwrap_err();
-        assert_eq!(crate::image::__pack_result::<Vec<Video>>("get_episode_videos", Err(unsupported)), 0);
+        assert_eq!(
+            crate::image::__pack_result::<Vec<Video>>("get_episode_videos", Err(unsupported)),
+            0
+        );
         assert_eq!(last_report().unwrap().category, ErrorCategory::Unsupported);
     }
 

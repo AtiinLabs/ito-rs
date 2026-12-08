@@ -109,3 +109,13 @@ pub fn print(msg: &str) {
     #[cfg(not(target_arch = "wasm32"))]
     let _ = msg;
 }
+
+/// Nonblocking wall-clock host import, linked only when used.
+pub mod clock {
+    #[link(wasm_import_module = "ito:core/clock")]
+    unsafe extern "C" {
+        /// UTC Unix milliseconds; takes no guest pointers.
+        #[cfg_attr(not(target_arch = "wasm32"), link_name = "ito_clock_now_v1")]
+        pub fn now_v1() -> i64;
+    }
+}
