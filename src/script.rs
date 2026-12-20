@@ -59,6 +59,8 @@ pub enum ScriptErrorCode {
     ModuleLoadFailed,
     RequestLimit,
     NetworkRefused,
+    /// The host is still unwinding earlier runs and refused this one; retrying later may succeed.
+    CapacityExceeded,
     #[serde(skip)]
     UnknownProtocol,
 }
@@ -871,6 +873,7 @@ mod v2_tests {
             ("module_load_failed", ScriptErrorCode::ModuleLoadFailed),
             ("request_limit", ScriptErrorCode::RequestLimit),
             ("network_refused", ScriptErrorCode::NetworkRefused),
+            ("capacity_exceeded", ScriptErrorCode::CapacityExceeded),
         ];
         for (wire, code) in expected {
             let body = format!(r#"{{"v":2,"ok":false,"error":{{"code":"{wire}"}}}}"#);
